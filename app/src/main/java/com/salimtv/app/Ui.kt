@@ -1,5 +1,7 @@
 package com.salimtv.app
 
+import androidx.compose.ui.graphics.graphicsLayer
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,7 +66,7 @@ fun Modifier.tvClick(
     val focused by src.collectIsFocusedAsState()
     val hovered by src.collectIsHoveredAsState()
     val on = focused || hovered
-    val scale by animateFloatAsState(if (on) 1.07f else 1f, label = "focusScale")
+    val scale by animateFloatAsState(if (on) 1.06f else 1f, androidx.compose.animation.core.tween(110), label = "focusScale")
     val fr = remember { FocusRequester() }
     if (key != null) {
         LaunchedEffect(Unit) {
@@ -78,7 +80,7 @@ fun Modifier.tvClick(
     }
     LaunchedEffect(on) { if (on) onHighlight?.invoke() }
     return this
-        .scale(scale)
+        .graphicsLayer { scaleX = scale; scaleY = scale }
         .border(if (on) 3.dp else 1.dp, if (on) Gold else Outline, shape)
         .clip(shape)
         .focusRequester(fr)

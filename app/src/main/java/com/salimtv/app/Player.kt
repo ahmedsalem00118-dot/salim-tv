@@ -151,6 +151,9 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
         touch++
         msg = (if (ms > 0) "+" else "-") + "10s"
     }
+    val isEp = req.key.startsWith("ep:")
+    fun goNext() { if (idx < queue.lastIndex) { App.saveProgress(req, player.currentPosition, dur); idx += 1; touch++ } }
+    fun goPrev() { if (idx > 0) { App.saveProgress(req, player.currentPosition, dur); idx -= 1; touch++ } }
     fun toggle() { if (player.isPlaying) player.pause() else player.play(); touch++ }
 
     BackHandler { if (controls) controls = false else onClose() }
@@ -165,6 +168,8 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
                         Key.MediaPlayPause -> { toggle(); true }
                         Key.MediaFastForward -> { seekBy(10000); true }
                         Key.MediaRewind -> { seekBy(-10000); true }
+                        Key.MediaNext -> { goNext(); true }
+                        Key.MediaPrevious -> { goPrev(); true }
                         Key.DirectionLeft -> if (!controls) { seekBy(-10000); true } else false
                         Key.DirectionRight -> if (!controls) { seekBy(10000); true } else false
                         Key.DirectionUp -> if (!controls) { controls = true; true } else false
@@ -212,9 +217,9 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
                 Text(it, color = Color.White, fontSize = 22.sp,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 40.dp).background(Color(0xAA000000), RoundedCornerShape(8.dp)).padding(12.dp))
             }
-            if (controls) {
+            androidx.compose.animation.AnimatedVisibility(controls, Modifier.align(Alignment.BottomCenter), enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))) {
                 Column(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xCC000000)).padding(16.dp),
+                    Modifier.fillMaxWidth().background(Color(0xCC000000)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(req.title, color = Color.White, fontSize = 18.sp, maxLines = 1)
@@ -235,13 +240,13 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
                         }
                     } else Text("LIVE", color = Gold, fontSize = 14.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (queue.size > 1 && idx > 0) Btn("⏮", "player", "prev") { idx -= 1 }
+                        if (queue.size > 1 && idx > 0) Btn(if (isEp) tr("⏮ الحلقة السابقة", "⏮ Previous episode") else "⏮", "player", "prev") { goPrev() }
                         if (!req.live) Btn("-10s", "player", "back10") { seekBy(-10000) }
                         Box(Modifier.focusRequester(playFocus)) {
                             Btn(if (playing) "⏸" else "▶", "player", "pp") { toggle() }
                         }
                         if (!req.live) Btn("+10s", "player", "fwd10") { seekBy(10000) }
-                        if (queue.size > 1 && idx < queue.lastIndex) Btn("⏭", "player", "next") { idx += 1 }
+                        if (queue.size > 1 && idx < queue.lastIndex) Btn(if (isEp) tr("الحلقة التالية ⏭", "Next episode ⏭") else "⏭", "player", "next") { goNext() }
                         Btn(tr("صوت", "Audio"), "player", "audio") {
                             msg = cycleAudio(player)?.let { tr("الصوت: ", "Audio: ") + it } ?: tr("لا يوجد صوت آخر", "No other audio")
                         }
