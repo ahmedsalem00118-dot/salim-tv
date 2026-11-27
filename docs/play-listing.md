@@ -24,7 +24,7 @@ Salim TV does not include or provide any channels or content. You need your own 
 - Data shared: None.
 - Encrypted in transit: depends on the user's server (app allows http for user servers). Answer carefully: do not claim all traffic is encrypted.
 - Data deletion: user can remove accounts in the app or uninstall.
-- Privacy policy URL: https://ahmedsalem00118-dot.github.io/salim-tv/ (needs GitHub Pages turned on, see below)
+- Privacy policy URL: https://github.com/ahmedsalem00118-dot/salim-tv/blob/main/docs/PRIVACY.md
 
 ## App content declarations
 - Ads: No. Target audience: 18+. News app: No. Government app: No.
