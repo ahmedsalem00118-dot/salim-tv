@@ -43,7 +43,8 @@ fun RadioTab(onOpen: (Item) -> Unit) {
     val ctx = LocalContext.current
     val all = remember { loadStations(ctx) }
     var cat by remember { mutableStateOf("all") }
-    val cats = remember(all) { listOf("all") + all.map { it.cat }.distinct() }
+    val baseCats = remember(all) { all.map { it.cat }.distinct() }
+    val cats = listOf("all") + App.applyOrder("cats:radio", baseCats) { it }
     var q by remember { mutableStateOf("") }
     val shown = remember(all, cat, q) { (if (cat == "all") all else all.filter { it.cat == cat }).filter { q.isBlank() || matchesSearch(it.ar, q) || matchesSearch(it.en, q) } }
     Column(Modifier.fillMaxSize()) {
@@ -51,6 +52,11 @@ fun RadioTab(onOpen: (Item) -> Unit) {
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(cats, key = { it }) { c ->
                 Chip(radioCatName(c), c == cat, "radio-cat", c, accent = Color(0xFFC0392B)) { cat = c }
+            }
+            item {
+                Chip(tr("↕ ترتيب التصنيفات", "↕ Reorder categories"), false, "radio-cat", "arrangebtn", accent = Color(0xFF5B6478)) {
+                    App.arrange = ArrangeReq("cats:radio", tr("ترتيب التصنيفات", "Reorder categories"), baseCats.map { it to radioCatName(it) })
+                }
             }
         }
         if (shown.isEmpty()) {

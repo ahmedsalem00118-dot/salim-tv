@@ -46,8 +46,10 @@ fun ArrangeOverlay(req: ArrangeReq) {
                     ) {
                         Text("${i + 1}", color = Gold, fontSize = 15.sp, modifier = Modifier.width(28.dp))
                         Text(labels[id] ?: id, color = Color.White, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        Btn(tr("أول", "Top"), "arrange-" + req.key, "top-$id") { App.moveTo(req.key, shown, i, 0) }
                         Btn("▲", "arrange-" + req.key, "up-$id") { App.moveOrder(req.key, shown, i, -1) }
                         Btn("▼", "arrange-" + req.key, "down-$id") { App.moveOrder(req.key, shown, i, 1) }
+                        Btn(tr("آخر", "End"), "arrange-" + req.key, "end-$id") { App.moveTo(req.key, shown, i, shown.size) }
                     }
                 }
             }

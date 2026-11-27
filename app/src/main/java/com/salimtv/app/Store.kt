@@ -101,6 +101,11 @@ object App {
         val l = shown.toMutableList(); val t = l[index]; l[index] = l[to]; l[to] = t
         order[key] = l; store.saveOrder(order)
     }
+    fun moveTo(key: String, shown: List<String>, index: Int, to: Int) {
+        if (index !in shown.indices) return
+        val l = shown.toMutableList(); val t = l.removeAt(index); l.add(to.coerceIn(0, l.size), t)
+        order[key] = l; store.saveOrder(order)
+    }
     fun resetOrder(key: String) { order.remove(key); store.saveOrder(order) }
     private var fails = 0
     var lockedUntil = 0L
