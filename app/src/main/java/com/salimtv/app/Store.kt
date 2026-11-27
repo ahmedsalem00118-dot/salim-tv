@@ -23,11 +23,19 @@ class Store(ctx: Context) {
         get() = sp.getString("lang", "ar") ?: "ar"
         set(v) { sp.edit().putString("lang", v).apply() }
 
+    var pinHash: String
+        get() = sp.getString("pin", "") ?: ""
+        set(v) { sp.edit().putString("pin", v).apply() }
+    fun saveLocked(l: List<String>) { sp.edit().putString("locked", JSONArray(l).toString()).apply() }
+    fun loadLocked(): List<String> = try {
+        val a = JSONArray(sp.getString("locked", "[]")); (0 until a.length()).map { a.getString(it) }
+    } catch (e: Exception) { emptyList() }
+
     fun clearLogin() { sp.edit().remove("server").remove("user").remove("pass").apply() }
     fun clearUserData() { sp.edit().remove("favs").remove("resume").apply() }
 
-    private fun itemJson(i: Item) = JSONObject().put("k", i.kind).put("i", i.id).put("n", i.name).put("c", i.icon ?: "").put("e", i.ext).put("x", i.extra)
-    private fun jsonItem(o: JSONObject) = Item(o.optString("k"), o.optString("i"), o.optString("n"), o.optString("c").ifBlank { null }, o.optString("e"), o.optString("x"))
+    private fun itemJson(i: Item) = JSONObject().put("k", i.kind).put("i", i.id).put("n", i.name).put("c", i.icon ?: "").put("e", i.ext).put("x", i.extra).put("g", i.cat)
+    private fun jsonItem(o: JSONObject) = Item(o.optString("k"), o.optString("i"), o.optString("n"), o.optString("c").ifBlank { null }, o.optString("e"), o.optString("x"), o.optString("g"))
     private fun reqJson(r: PlayReq) = JSONObject().put("u", r.url).put("t", r.title).put("k", r.key).put("l", r.live).put("c", r.icon ?: "").put("a", r.altUrl ?: "")
     private fun jsonReq(o: JSONObject) = PlayReq(o.optString("u"), o.optString("t"), o.optString("k"), o.optBoolean("l"), o.optString("c").ifBlank { null }, o.optString("a").ifBlank { null })
 
@@ -56,12 +64,55 @@ object App {
     val lang = mutableStateOf("ar")
     val favs = mutableStateListOf<Item>()
     val resume = mutableStateListOf<Resume>()
+    var pinSet by mutableStateOf(false)
+    var unlocked by mutableStateOf(false)
+    val locked = mutableStateListOf<String>()
+    var pinFlow by mutableStateOf<PinFlow?>(null)
+    private var fails = 0
+    var lockedUntil = 0L
+
+    val hiding: Boolean get() = pinSet && !unlocked
+    private fun isHidden(key: String) = hiding && locked.contains(key)
+    fun secHidden(kind: String) = isHidden("sec:$kind")
+    fun catHidden(kind: String, id: String) = isHidden("cat:$kind:$id")
+    fun itemHidden(i: Item) = secHidden(i.kind) || (i.cat.isNotEmpty() && catHidden(i.kind, i.cat))
+    fun resumeHidden(r: Resume) = when {
+        r.req.key.startsWith("live:") -> secHidden("live")
+        r.req.key.startsWith("vod:") -> secHidden("vod")
+        r.req.key.startsWith("ep:") -> secHidden("series")
+        else -> false
+    }
+    fun isLocked(key: String) = locked.contains(key)
+    fun toggleLock(key: String) {
+        if (locked.contains(key)) locked.remove(key) else locked.add(key)
+        store.saveLocked(locked)
+    }
+    /** Hide or show something: needs a PIN and an unlocked session. */
+    fun tryToggleLock(key: String) {
+        if (!pinSet) pinFlow = PinFlow.Create
+        else if (!unlocked) pinFlow = PinFlow.Unlock
+        else toggleLock(key)
+    }
+    fun setPin(pin: String) { store.pinHash = hashPin(pin); pinSet = true; unlocked = true }
+    /** Returns null when the PIN is right, else an error key. */
+    fun checkPin(pin: String): String? {
+        val now = System.currentTimeMillis()
+        if (now < lockedUntil) return "wait"
+        if (verifyPin(pin, store.pinHash)) { fails = 0; return null }
+        fails++
+        if (fails >= 5) { fails = 0; lockedUntil = now + 30_000; return "wait" }
+        return "wrong"
+    }
+    fun removePin() { store.pinHash = ""; pinSet = false; unlocked = false; locked.clear(); store.saveLocked(locked) }
+    fun lockNow() { unlocked = false }
 
     fun init(ctx: Context) {
         store = Store(ctx.applicationContext)
         lang.value = store.lang
         favs.addAll(store.loadFavs())
         resume.addAll(store.loadResume())
+        locked.addAll(store.loadLocked())
+        pinSet = store.pinHash.isNotBlank()
         if (store.server.isNotBlank() && store.user.isNotBlank()) api = Api(store.server, store.user, store.pass)
     }
 
@@ -88,3 +139,21 @@ object App {
 }
 
 fun tr(ar: String, en: String) = if (App.lang.value == "ar") ar else en
+
+enum class PinFlow { Create, Unlock, ChangeVerify, ChangeNew, RemoveVerify }
+
+private fun pbkdf(pin: String, salt: ByteArray): ByteArray {
+    val spec = javax.crypto.spec.PBEKeySpec(pin.toCharArray(), salt, 20000, 256)
+    return javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).encoded
+}
+private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+fun hashPin(pin: String): String {
+    val salt = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
+    return hex(salt) + ":" + hex(pbkdf(pin, salt))
+}
+fun verifyPin(pin: String, stored: String): Boolean {
+    val parts = stored.split(":")
+    if (parts.size != 2) return false
+    val salt = parts[0].chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+    return hex(pbkdf(pin, salt)) == parts[1]
+}

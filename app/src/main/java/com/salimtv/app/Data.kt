@@ -19,7 +19,8 @@ data class Item(
     val name: String,
     val icon: String?,
     val ext: String = "",
-    val extra: String = ""
+    val extra: String = "",
+    val cat: String = ""
 )
 
 data class PlayReq(
@@ -90,9 +91,9 @@ class Api(val server: String, val user: String, val pass: String) {
         for (i in 0 until a.length()) {
             val o = a.getJSONObject(i)
             when (kind) {
-                "live" -> out.add(Item("live", o.s("stream_id"), o.s("name"), o.s("stream_icon").ifBlank { null }, "", o.s("epg_channel_id")))
-                "vod" -> out.add(Item("vod", o.s("stream_id"), o.s("name"), o.s("stream_icon").ifBlank { null }, o.s("container_extension").ifBlank { "mp4" }, o.s("rating")))
-                else -> out.add(Item("series", o.s("series_id"), o.s("name"), o.s("cover").ifBlank { null }, "", o.s("rating")))
+                "live" -> out.add(Item("live", o.s("stream_id"), o.s("name"), o.s("stream_icon").ifBlank { null }, "", o.s("epg_channel_id"), o.s("category_id")))
+                "vod" -> out.add(Item("vod", o.s("stream_id"), o.s("name"), o.s("stream_icon").ifBlank { null }, o.s("container_extension").ifBlank { "mp4" }, o.s("rating"), o.s("category_id")))
+                else -> out.add(Item("series", o.s("series_id"), o.s("name"), o.s("cover").ifBlank { null }, "", o.s("rating"), o.s("category_id")))
             }
         }
         return out

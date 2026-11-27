@@ -94,16 +94,16 @@ fun SectionTitle(t: String) {
 
 @Composable
 fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab: (Tab) -> Unit) {
-    val resume = App.resume
-    val favs = App.favs
+    val resume = App.resume.filter { !App.resumeHidden(it) }
+    val favs = App.favs.filter { !App.itemHidden(it) }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MenuTile("📺", tr("مباشر", "Live TV"), tr("قنوات البث المباشر · Live Broadcasts", "Live Broadcasts · البث المباشر"),
+                if (!App.secHidden("live")) MenuTile("📺", tr("مباشر", "Live TV"), tr("قنوات البث المباشر · Live Broadcasts", "Live Broadcasts · البث المباشر"),
                     Color(0xFF1D6FE0), Color(0xFF0B2A66), "home-tiles", "live", autoFocus = true, modifier = Modifier.weight(1f)) { onTab(Tab.Live) }
-                MenuTile("🎬", tr("أفلام", "Movies"), tr("مكتبة الأفلام والسينما · VOD Cinema", "VOD Cinema · الأفلام"),
+                if (!App.secHidden("vod")) MenuTile("🎬", tr("أفلام", "Movies"), tr("مكتبة الأفلام والسينما · VOD Cinema", "VOD Cinema · الأفلام"),
                     Color(0xFFD98E0B), Color(0xFF5A3A05), "home-tiles", "vod", modifier = Modifier.weight(1f)) { onTab(Tab.Movies) }
-                MenuTile("🗂", tr("مسلسلات", "Series"), tr("المسلسلات والحلقات · TV Shows", "TV Shows · المسلسلات"),
+                if (!App.secHidden("series")) MenuTile("🗂", tr("مسلسلات", "Series"), tr("المسلسلات والحلقات · TV Shows", "TV Shows · المسلسلات"),
                     Color(0xFF8B3FE0), Color(0xFF3B1A70), "home-tiles", "series", modifier = Modifier.weight(1f)) { onTab(Tab.Series) }
             }
         }
@@ -141,11 +141,27 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
             Center { Text(tr("لا توجد تصنيفات", "No categories"), color = Color.White) }
             return@Loaded
         }
-        val selected = catSel[kind] ?: cats.first().id
+        val visible = cats.filter { !App.catHidden(kind, it.id) }
+        if (visible.isEmpty()) {
+            Center { Text(tr("لا توجد تصنيفات", "No categories"), color = Color.White) }
+            return@Loaded
+        }
+        val selected = catSel[kind]?.takeIf { s -> visible.any { it.id == s } } ?: visible.first().id
         Column(Modifier.fillMaxSize()) {
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(cats, key = { it.id }) { c ->
-                    Chip(c.name, c.id == selected, "cat-$kind", c.id) { catSel[kind] = c.id }
+                items(visible, key = { it.id }) { c ->
+                    val lk = App.isLocked("cat:$kind:${c.id}")
+                    Chip((if (lk) "🔒 " else "") + c.name, c.id == selected, "cat-$kind", c.id) { catSel[kind] = c.id }
+                }
+                if (!App.hiding) {
+                    item {
+                        val ck = "cat:$kind:$selected"
+                        val lk = App.isLocked(ck)
+                        Chip(
+                            if (lk) tr("🔓 إظهار التصنيف", "🔓 Unhide category") else tr("🔒 إخفاء التصنيف", "🔒 Hide category"),
+                            false, "cat-$kind", "lockbtn", accent = Color(0xFF5B6478)
+                        ) { App.tryToggleLock(ck) }
+                    }
                 }
             }
             Loaded(kind + selected, { api.items(kind, selected) }) { list ->
@@ -251,7 +267,7 @@ fun SearchTab(onOpen: (Item) -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            gridItems(results, key = { it.kind + it.id }) { it ->
+            gridItems(results.filter { !App.itemHidden(it) }, key = { it.kind + it.id }) { it ->
                 val tag = when (it.kind) { "live" -> tr("مباشر", "Live"); "vod" -> tr("فيلم", "Movie"); else -> tr("مسلسل", "Series") }
                 PosterCard(it.copy(name = "[$tag] ${it.name}"), "search") { onOpen(it) }
             }
@@ -268,6 +284,27 @@ fun SettingsTab() {
             Chip("العربية", App.lang.value == "ar", "settings", "ar", autoFocus = true) { App.setLang("ar") }
             Chip("English", App.lang.value == "en", "settings", "en") { App.setLang("en") }
         }
+        Text(tr("إخفاء المحتوى بالرقم السري", "Hide content with a PIN"), color = Color.White, fontSize = 18.sp)
+        if (!App.pinSet) {
+            Text(tr("اعمل رقم سري عشان تقدر تخفي أقسام وتصنيفات.", "Set a PIN to hide sections and categories."), color = Color.Gray)
+            Btn(tr("إنشاء رقم سري", "Set PIN"), "settings", "pin-create") { App.pinFlow = PinFlow.Create }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Btn(if (App.unlocked) tr("🔓 قفل الآن", "🔓 Lock now") else tr("🔒 فتح", "🔒 Unlock"), "settings", "pin-toggle") {
+                    if (App.unlocked) App.lockNow() else App.pinFlow = PinFlow.Unlock
+                }
+                Btn(tr("تغيير الرقم", "Change PIN"), "settings", "pin-change") { App.pinFlow = PinFlow.ChangeVerify }
+                Btn(tr("حذف الرقم", "Remove PIN"), "settings", "pin-remove") { App.pinFlow = PinFlow.RemoveVerify }
+            }
+            Text(tr("إخفاء قسم كامل:", "Hide a whole section:"), color = Color.Gray)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf("live" to tr("مباشر", "Live"), "vod" to tr("أفلام", "Movies"), "series" to tr("مسلسلات", "Series")).forEach { (k, label) ->
+                    val lk = App.isLocked("sec:$k")
+                    Chip((if (lk) "🔒 " else "") + label, lk, "settings", "sec-$k") { App.tryToggleLock("sec:$k") }
+                }
+            }
+            Text(tr("لإخفاء تصنيف: افتح القسم واختر التصنيف واضغط إخفاء التصنيف (وأنت مفتوح).", "To hide a category: open its section, select it and press Hide category (while unlocked)."), color = Color.Gray)
+        }
         val api = App.api
         if (api != null) {
             Text(tr("السيرفر: ", "Server: ") + api.server, color = Color.Gray)
@@ -276,7 +313,7 @@ fun SettingsTab() {
         }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
-        Text("Salim TV 1.1", color = Color.DarkGray)
+        Text("Salim TV 1.2", color = Color.DarkGray)
     }
 }
 

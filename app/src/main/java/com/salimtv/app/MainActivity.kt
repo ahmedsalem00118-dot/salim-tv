@@ -57,7 +57,10 @@ fun SalimApp() {
                     },
                 color = Bg
             ) {
-                if (App.api == null) LoginScreen() else Root()
+                Box(Modifier.fillMaxSize()) {
+                    if (App.api == null) LoginScreen() else Root()
+                    App.pinFlow?.let { PinOverlay(it) }
+                }
             }
         }
     }
@@ -74,6 +77,10 @@ fun Root() {
     var tab by remember { mutableStateOf(Tab.Home) }
     val catSel = remember { mutableStateMapOf<String, String>() }
     val top = stack.lastOrNull()
+    val tabs = Tab.values().filter { t ->
+        when (t) { Tab.Live -> !App.secHidden("live"); Tab.Movies -> !App.secHidden("vod"); Tab.Series -> !App.secHidden("series"); else -> true }
+    }
+    LaunchedEffect(tabs.size, tab) { if (tab !in tabs) tab = Tab.Home }
 
     BackHandler(enabled = stack.isNotEmpty() || tab != Tab.Home) {
         if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) else tab = Tab.Home
@@ -108,8 +115,13 @@ fun Root() {
                         Text("SMART TV EDITION", color = Color.Gray, fontSize = 9.sp)
                     }
                 }
-                Tab.values().forEach { t ->
+                tabs.forEach { t ->
                     Chip(tr(t.ar, t.en), t == tab, "tabs", t.name, autoFocus = t == Tab.Home, accent = tabAccent(t)) { tab = t }
+                }
+                if (App.pinSet) {
+                    Chip(if (App.unlocked) "🔓" else "🔒", App.unlocked, "tabs", "lock", accent = Color(0xFF5B6478)) {
+                        if (App.unlocked) App.lockNow() else App.pinFlow = PinFlow.Unlock
+                    }
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
