@@ -5,12 +5,13 @@ plugins {
 
 android {
     namespace = "com.salimtv.app"
-    compileSdk = 34
+    val play = project.hasProperty("play")
+    compileSdk = if (play) 35 else 34
 
     defaultConfig {
         applicationId = "com.salimtv.app"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = if (play) 35 else 34
         versionCode = 17
         versionName = "2.6"
     }
@@ -24,8 +25,22 @@ android {
         }
     }
 
+    signingConfigs {
+        create("upload") {
+            storeFile = rootProject.file("play/upload.keystore")
+            storePassword = "REMOVED"
+            keyAlias = "upload"
+            keyPassword = "REMOVED"
+        }
+    }
+
     buildTypes {
         debug { signingConfig = signingConfigs.getByName("debug") }
+        release {
+            isDebuggable = false
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("upload")
+        }
     }
 
     compileOptions {

@@ -104,7 +104,7 @@ fun SalimApp() {
                     },
                 color = Bg
             ) {
-                Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                     if (App.api == null) LoginScreen() else Root()
                     App.arrange?.let { ArrangeOverlay(it) }
                     if (App.showAccounts) AccountsOverlay()
