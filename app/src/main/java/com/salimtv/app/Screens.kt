@@ -343,7 +343,7 @@ fun SettingsTab() {
         }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
-        Text("Salim TV 1.8", color = Color.DarkGray)
+        Text("Salim TV 1.9", color = Color.DarkGray)
     }
 }
 
@@ -482,7 +482,13 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
         return
     }
     val found = remember(list, q) {
-        arabicFirst(list.filter { matchesSearch(it.name, q) }) { it.name }.take(300)
+        val all = list.filter { matchesSearch(it.name, q) }
+        if (all.isNotEmpty()) arabicFirst(all) { it.name }.take(300)
+        else {
+            val words = normSearch(q).split(' ').filter { it.length > 1 }
+            list.map { it to words.count { w -> normSearch(it.name).contains(w) } }
+                .filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }.take(300)
+        }
     }.filter { !App.itemHidden(it) }
     if (found.isEmpty()) Center { Text(tr("لا توجد نتائج", "No results"), color = Color.White) }
     else if (kind == "live") LiveList(found, onOpen) else PosterGrid(found, kind, onOpen)
