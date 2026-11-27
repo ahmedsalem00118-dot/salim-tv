@@ -98,13 +98,19 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
     val favs = App.favs.filter { !App.itemHidden(it) }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
+            val sections = App.applyOrder("tabs", listOf(Tab.Live, Tab.Movies, Tab.Series)) { it.name }
+                .filter { !App.secHidden(when (it) { Tab.Live -> "live"; Tab.Movies -> "vod"; else -> "series" }) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (!App.secHidden("live")) MenuTile("📺", tr("مباشر", "Live TV"), tr("قنوات البث المباشر · Live Broadcasts", "Live Broadcasts · البث المباشر"),
-                    Color(0xFF1D6FE0), Color(0xFF0B2A66), "home-tiles", "live", autoFocus = true, modifier = Modifier.weight(1f)) { onTab(Tab.Live) }
-                if (!App.secHidden("vod")) MenuTile("🎬", tr("أفلام", "Movies"), tr("مكتبة الأفلام والسينما · VOD Cinema", "VOD Cinema · الأفلام"),
-                    Color(0xFFD98E0B), Color(0xFF5A3A05), "home-tiles", "vod", modifier = Modifier.weight(1f)) { onTab(Tab.Movies) }
-                if (!App.secHidden("series")) MenuTile("🗂", tr("مسلسلات", "Series"), tr("المسلسلات والحلقات · TV Shows", "TV Shows · المسلسلات"),
-                    Color(0xFF8B3FE0), Color(0xFF3B1A70), "home-tiles", "series", modifier = Modifier.weight(1f)) { onTab(Tab.Series) }
+                sections.forEachIndexed { i, t ->
+                    when (t) {
+                        Tab.Live -> MenuTile("📺", tr("مباشر", "Live TV"), tr("قنوات البث المباشر · Live Broadcasts", "Live Broadcasts · البث المباشر"),
+                            Color(0xFF1D6FE0), Color(0xFF0B2A66), "home-tiles", "live", autoFocus = i == 0, modifier = Modifier.weight(1f)) { onTab(Tab.Live) }
+                        Tab.Movies -> MenuTile("🎬", tr("أفلام", "Movies"), tr("مكتبة الأفلام والسينما · VOD Cinema", "VOD Cinema · الأفلام"),
+                            Color(0xFFD98E0B), Color(0xFF5A3A05), "home-tiles", "vod", autoFocus = i == 0, modifier = Modifier.weight(1f)) { onTab(Tab.Movies) }
+                        else -> MenuTile("🗂", tr("مسلسلات", "Series"), tr("المسلسلات والحلقات · TV Shows", "TV Shows · المسلسلات"),
+                            Color(0xFF8B3FE0), Color(0xFF3B1A70), "home-tiles", "series", autoFocus = i == 0, modifier = Modifier.weight(1f)) { onTab(Tab.Series) }
+                    }
+                }
             }
         }
         if (resume.isNotEmpty()) {
@@ -141,7 +147,8 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
             Center { Text(tr("لا توجد تصنيفات", "No categories"), color = Color.White) }
             return@Loaded
         }
-        val visible = cats.filter { !App.catHidden(kind, it.id) }
+        val defaultCats = arabicFirst(cats.filter { !App.catHidden(kind, it.id) }) { it.name }
+        val visible = App.applyOrder("cats:$kind", defaultCats) { it.id }
         if (visible.isEmpty()) {
             Center { Text(tr("لا توجد تصنيفات", "No categories"), color = Color.White) }
             return@Loaded
@@ -152,6 +159,11 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                 items(visible, key = { it.id }) { c ->
                     val lk = App.isLocked("cat:$kind:${c.id}")
                     Chip((if (lk) "🔒 " else "") + c.name, c.id == selected, "cat-$kind", c.id) { catSel[kind] = c.id }
+                }
+                item {
+                    Chip(tr("↕ ترتيب التصنيفات", "↕ Reorder categories"), false, "cat-$kind", "arrangebtn", accent = Color(0xFF5B6478)) {
+                        App.arrange = ArrangeReq("cats:$kind", tr("ترتيب التصنيفات", "Reorder categories"), defaultCats.map { it.id to it.name })
+                    }
                 }
                 if (!App.hiding) {
                     item {
@@ -165,8 +177,9 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                 }
             }
             Loaded(kind + selected, { api.items(kind, selected) }) { list ->
-                if (list.isEmpty()) Center { Text(tr("فارغ", "Empty"), color = Color.White) }
-                else if (kind == "live") LiveList(list, onOpen) else PosterGrid(list, kind, onOpen)
+                val sorted = remember(list) { arabicFirst(list) { it.name } }
+                if (sorted.isEmpty()) Center { Text(tr("فارغ", "Empty"), color = Color.White) }
+                else if (kind == "live") LiveList(sorted, onOpen) else PosterGrid(sorted, kind, onOpen)
             }
         }
     }
@@ -250,7 +263,7 @@ fun SearchTab(onOpen: (Item) -> Unit) {
                 val out = ArrayList<Item>()
                 for (k in listOf("live", "vod", "series")) {
                     val all = cache.getOrPut(k) { api.items(k, null) }
-                    out.addAll(all.filter { it.name.contains(q.trim(), ignoreCase = true) }.take(40))
+                    out.addAll(arabicFirst(all.filter { it.name.contains(q.trim(), ignoreCase = true) }) { it.name }.take(40))
                 }
                 out as List<Item>
             }.getOrDefault(emptyList())
@@ -284,6 +297,10 @@ fun SettingsTab() {
             Chip("العربية", App.lang.value == "ar", "settings", "ar", autoFocus = true) { App.setLang("ar") }
             Chip("English", App.lang.value == "en", "settings", "en") { App.setLang("en") }
         }
+        Btn(tr("↕ ترتيب الأقسام", "↕ Reorder sections"), "settings", "arrange-tabs") {
+            val others = Tab.values().filter { it != Tab.Home }
+            App.arrange = ArrangeReq("tabs", tr("ترتيب الأقسام", "Reorder sections"), others.map { it.name to tr(it.ar, it.en) })
+        }
         Text(tr("إخفاء المحتوى بالرقم السري", "Hide content with a PIN"), color = Color.White, fontSize = 18.sp)
         if (!App.pinSet) {
             Text(tr("اعمل رقم سري عشان تقدر تخفي أقسام وتصنيفات.", "Set a PIN to hide sections and categories."), color = Color.Gray)
@@ -313,7 +330,7 @@ fun SettingsTab() {
         }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
-        Text("Salim TV 1.2", color = Color.DarkGray)
+        Text("Salim TV 1.3", color = Color.DarkGray)
     }
 }
 

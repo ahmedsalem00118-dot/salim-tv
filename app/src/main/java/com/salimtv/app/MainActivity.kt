@@ -59,6 +59,7 @@ fun SalimApp() {
             ) {
                 Box(Modifier.fillMaxSize()) {
                     if (App.api == null) LoginScreen() else Root()
+                    App.arrange?.let { ArrangeOverlay(it) }
                     App.pinFlow?.let { PinOverlay(it) }
                 }
             }
@@ -77,7 +78,7 @@ fun Root() {
     var tab by remember { mutableStateOf(Tab.Home) }
     val catSel = remember { mutableStateMapOf<String, String>() }
     val top = stack.lastOrNull()
-    val tabs = Tab.values().filter { t ->
+    val tabs = (listOf(Tab.Home) + App.applyOrder("tabs", Tab.values().filter { it != Tab.Home }) { it.name }).filter { t ->
         when (t) { Tab.Live -> !App.secHidden("live"); Tab.Movies -> !App.secHidden("vod"); Tab.Series -> !App.secHidden("series"); else -> true }
     }
     LaunchedEffect(tabs.size, tab) { if (tab !in tabs) tab = Tab.Home }

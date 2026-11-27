@@ -3,6 +3,7 @@ package com.salimtv.app
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.json.JSONArray
@@ -30,6 +31,16 @@ class Store(ctx: Context) {
     fun loadLocked(): List<String> = try {
         val a = JSONArray(sp.getString("locked", "[]")); (0 until a.length()).map { a.getString(it) }
     } catch (e: Exception) { emptyList() }
+
+    fun saveOrder(m: Map<String, List<String>>) {
+        val o = JSONObject(); m.forEach { (k, v) -> o.put(k, JSONArray(v)) }
+        sp.edit().putString("order", o.toString()).apply()
+    }
+    fun loadOrder(): Map<String, List<String>> = try {
+        val o = JSONObject(sp.getString("order", "{}")); val out = HashMap<String, List<String>>()
+        for (k in o.keys()) { val a = o.getJSONArray(k); out[k] = (0 until a.length()).map { a.getString(it) } }
+        out
+    } catch (e: Exception) { emptyMap() }
 
     fun clearLogin() { sp.edit().remove("server").remove("user").remove("pass").apply() }
     fun clearUserData() { sp.edit().remove("favs").remove("resume").apply() }
@@ -68,6 +79,22 @@ object App {
     var unlocked by mutableStateOf(false)
     val locked = mutableStateListOf<String>()
     var pinFlow by mutableStateOf<PinFlow?>(null)
+    val order = mutableStateMapOf<String, List<String>>()
+    var arrange by mutableStateOf<ArrangeReq?>(null)
+
+    /** User order wins; unknown ids keep their (default) relative order at the end. */
+    fun <T> applyOrder(key: String, list: List<T>, id: (T) -> String): List<T> {
+        val o = order[key] ?: return list
+        val pos = HashMap<String, Int>(); o.forEachIndexed { i, v -> pos[v] = i }
+        return list.sortedBy { pos[id(it)] ?: Int.MAX_VALUE }
+    }
+    fun moveOrder(key: String, shown: List<String>, index: Int, delta: Int) {
+        val to = index + delta
+        if (to < 0 || to >= shown.size) return
+        val l = shown.toMutableList(); val t = l[index]; l[index] = l[to]; l[to] = t
+        order[key] = l; store.saveOrder(order)
+    }
+    fun resetOrder(key: String) { order.remove(key); store.saveOrder(order) }
     private var fails = 0
     var lockedUntil = 0L
 
@@ -112,6 +139,7 @@ object App {
         favs.addAll(store.loadFavs())
         resume.addAll(store.loadResume())
         locked.addAll(store.loadLocked())
+        order.putAll(store.loadOrder())
         pinSet = store.pinHash.isNotBlank()
         if (store.server.isNotBlank() && store.user.isNotBlank()) api = Api(store.server, store.user, store.pass)
     }
@@ -157,3 +185,10 @@ fun verifyPin(pin: String, stored: String): Boolean {
     val salt = parts[0].chunked(2).map { it.toInt(16).toByte() }.toByteArray()
     return hex(pbkdf(pin, salt)) == parts[1]
 }
+
+data class ArrangeReq(val key: String, val title: String, val entries: List<Pair<String, String>>)
+
+/** Arabic content first: Arabic letters in the name, or an AR/Arabic tag. Stable, so provider order is kept inside each group. */
+fun isArabic(name: String): Boolean =
+    name.any { it in '\u0600'..'\u06FF' } || Regex("(?i)(^|[^a-z])(ar|arab|arabic)([^a-z]|$)").containsMatchIn(name)
+fun <T> arabicFirst(list: List<T>, name: (T) -> String): List<T> = list.sortedBy { if (isArabic(name(it))) 0 else 1 }
