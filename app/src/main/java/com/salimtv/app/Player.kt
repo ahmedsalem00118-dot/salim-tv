@@ -1,6 +1,12 @@
 package com.salimtv.app
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -34,6 +40,8 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
+
+private fun findAct(c: Context): MainActivity? { var x = c; while (x is ContextWrapper) { if (x is MainActivity) return x; x = x.baseContext }; return null }
 
 private fun cycleAudio(p: ExoPlayer): String? {
     val groups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.isSupported }
@@ -103,10 +111,24 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
                     if (idxS.value < queue.lastIndex) idx = idxS.value + 1 else onClose()
                 }
             }
-            override fun onIsPlayingChanged(p: Boolean) { playing = p }
+            override fun onIsPlayingChanged(p: Boolean) { playing = p; App.playerPlaying = p; findAct(ctx)?.updatePip() }
         }
         player.addListener(l)
+        App.playerActive = true
+        App.pipPause = { player.pause() }
+        val rcv = object : BroadcastReceiver() {
+            override fun onReceive(c: Context?, i: Intent?) {
+                when (i?.getStringExtra("c")) {
+                    "toggle" -> if (player.isPlaying) player.pause() else player.play()
+                    "back" -> if (!reqS.value.live) player.seekTo((player.currentPosition - 10000).coerceAtLeast(0))
+                    "fwd" -> if (!reqS.value.live) player.seekTo(player.currentPosition + 10000)
+                }
+            }
+        }
+        ContextCompat.registerReceiver(ctx, rcv, IntentFilter(MainActivity.PIP_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
         onDispose {
+            App.playerActive = false; App.playerPlaying = false; App.pipPause = null; App.inPip = false
+            runCatching { ctx.unregisterReceiver(rcv) }
             val d = player.duration
             App.saveProgress(reqS.value, player.currentPosition, if (d == C.TIME_UNSET) 0 else d)
             player.removeListener(l)
@@ -199,7 +221,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
                 Text(req.title, color = Color.White, fontSize = 22.sp)
             }
             // Mouse click or touch on the video toggles play/pause
-            Box(Modifier.fillMaxSize().pointerInput(Unit) {
+            if (!App.inPip) Box(Modifier.fillMaxSize().pointerInput(Unit) {
                 detectTapGestures(onTap = { toggle(); controls = true })
             })
             if (buffering && error == null) {
@@ -217,7 +239,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
                 Text(it, color = Color.White, fontSize = 22.sp,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 40.dp).background(Color(0xAA000000), RoundedCornerShape(8.dp)).padding(12.dp))
             }
-            androidx.compose.animation.AnimatedVisibility(controls, Modifier.align(Alignment.BottomCenter), enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))) {
+            androidx.compose.animation.AnimatedVisibility(controls && !App.inPip, Modifier.align(Alignment.BottomCenter), enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))) {
                 Column(
                     Modifier.fillMaxWidth().background(Color(0xCC000000)).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -254,6 +276,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
                             val r = cycleSubs(player)
                             msg = if (r != null) tr("الترجمة: ", "Subtitles: ") + r else tr("الترجمة: إيقاف", "Subtitles: off")
                         }
+                        if (android.os.Build.VERSION.SDK_INT >= 26) Btn("PiP", "player", "pip") { findAct(ctx)?.enterPip() }
                         Btn(tr("إغلاق", "Close"), "player", "close") { onClose() }
                     }
                 }

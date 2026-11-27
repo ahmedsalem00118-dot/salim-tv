@@ -69,6 +69,10 @@ class Store(ctx: Context) {
 }
 
 object App {
+    var inPip by mutableStateOf(false)
+    var playerActive = false
+    var playerPlaying = false
+    var pipPause: (() -> Unit)? = null
     lateinit var store: Store
     var api by mutableStateOf<Api?>(null)
     var accountInfo by mutableStateOf("")

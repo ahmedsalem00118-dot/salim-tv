@@ -1,6 +1,15 @@
 package com.salimtv.app
 
+import android.app.PendingIntent
+import android.app.PictureInPictureParams
+import android.app.RemoteAction
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.drawable.Icon
+import android.os.Build
 import android.os.Bundle
+import android.util.Rational
+import androidx.lifecycle.Lifecycle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -38,6 +47,44 @@ class MainActivity : ComponentActivity() {
         App.init(this)
         setContent { SalimApp() }
     }
+
+    private fun act(code: Int, cmd: String, icon: Int, title: String): RemoteAction {
+        val i = Intent(PIP_ACTION).setPackage(packageName).putExtra("c", cmd)
+        val pi = PendingIntent.getBroadcast(this, code, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return RemoteAction(Icon.createWithResource(this, icon), title, title, pi)
+    }
+
+    private fun pipParams(): PictureInPictureParams {
+        val b = PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9))
+        val acts = ArrayList<RemoteAction>()
+        acts.add(act(1, "back", android.R.drawable.ic_media_rew, "-10s"))
+        acts.add(act(2, "toggle", if (App.playerPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play, "Play/Pause"))
+        acts.add(act(3, "fwd", android.R.drawable.ic_media_ff, "+10s"))
+        b.setActions(acts)
+        return b.build()
+    }
+
+    fun updatePip() {
+        if (Build.VERSION.SDK_INT >= 26 && App.playerActive) runCatching { setPictureInPictureParams(pipParams()) }
+    }
+
+    fun enterPip() {
+        if (Build.VERSION.SDK_INT >= 26 && App.playerActive) runCatching { enterPictureInPictureMode(pipParams()) }
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (App.playerActive && App.playerPlaying) enterPip()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        App.inPip = isInPictureInPictureMode
+        // PiP window closed with its X: the activity is stopped, so stop playback too
+        if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) App.pipPause?.invoke()
+    }
+
+    companion object { const val PIP_ACTION = "com.salimtv.app.PIP_CMD" }
 }
 
 @Composable

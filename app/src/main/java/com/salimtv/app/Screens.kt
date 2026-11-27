@@ -361,7 +361,7 @@ fun SettingsTab() {
         }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
-        Text("Salim TV 2.4", color = Color.DarkGray)
+        Text("Salim TV 2.5", color = Color.DarkGray)
     }
 }
 
