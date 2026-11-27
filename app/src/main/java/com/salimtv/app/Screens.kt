@@ -26,6 +26,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -475,8 +477,8 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
                 var fails = 0
                 for (chunk in cats.chunked(4)) {
                     val parts = withContext(Dispatchers.IO) {
-                        kotlinx.coroutines.coroutineScope {
-                            chunk.map { c -> kotlinx.coroutines.async { runCatching { api.items(kind, c.id) } } }.map { it.await() }
+                        coroutineScope {
+                            chunk.map { c -> async { runCatching { api.items(kind, c.id) } } }.map { it.await() }
                         }
                     }
                     parts.forEach { pr -> pr.onSuccess { acc.addAll(it) }.onFailure { fails++ } }
