@@ -23,6 +23,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 
 sealed class Screen {
     data class Detail(val item: Item) : Screen()
@@ -93,14 +96,25 @@ fun Root() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Salim TV", color = Gold, fontSize = 22.sp, modifier = Modifier.padding(end = 12.dp))
+                Row(Modifier.padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(34.dp).background(Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFF22D3EE))), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                        Text("▶", color = Color.White, fontSize = 14.sp)
+                    }
+                    Column {
+                        Row {
+                            Text("SALIM", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(" TV", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Text("SMART TV EDITION", color = Color.Gray, fontSize = 9.sp)
+                    }
+                }
                 Tab.values().forEach { t ->
-                    Chip(tr(t.ar, t.en), t == tab, "tabs", t.name, autoFocus = t == Tab.Home) { tab = t }
+                    Chip(tr(t.ar, t.en), t == tab, "tabs", t.name, autoFocus = t == Tab.Home, accent = tabAccent(t)) { tab = t }
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
-                    Tab.Home -> HomeTab(::open, ::play)
+                    Tab.Home -> HomeTab(::open, ::play) { tab = it }
                     Tab.Live -> CatalogTab("live", catSel, ::open)
                     Tab.Movies -> CatalogTab("vod", catSel, ::open)
                     Tab.Series -> CatalogTab("series", catSel, ::open)
@@ -110,4 +124,13 @@ fun Root() {
             }
         }
     }
+}
+
+fun tabAccent(t: Tab): Color = when (t) {
+    Tab.Home -> Color(0xFF22D3EE)
+    Tab.Live -> Color(0xFF1D6FE0)
+    Tab.Movies -> Color(0xFFD98E0B)
+    Tab.Series -> Color(0xFF8B3FE0)
+    Tab.Search -> Color(0xFF0EA5A5)
+    Tab.Settings -> Color(0xFF5B6478)
 }

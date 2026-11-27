@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -44,7 +45,7 @@ fun LoginScreen() {
         Modifier.fillMaxSize().background(Bg).verticalScroll(rememberScrollState()).padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
-        Text("Salim TV", color = Gold, fontSize = 40.sp)
+        Text("SALIM TV", color = Gold, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
         Spacer(Modifier.height(20.dp))
         val w = Modifier.widthIn(max = 460.dp).fillMaxWidth()
         OutlinedTextField(server, { server = it }, w, singleLine = true,
@@ -88,24 +89,24 @@ fun LoginScreen() {
 
 @Composable
 fun SectionTitle(t: String) {
-    Text(t, color = Color.White, fontSize = 20.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp))
+    Text(t, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp))
 }
 
 @Composable
-fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit) {
+fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab: (Tab) -> Unit) {
     val resume = App.resume
     val favs = App.favs
-    if (resume.isEmpty() && favs.isEmpty()) {
-        Center {
-            Text(
-                tr("اختر مباشر أو أفلام أو مسلسلات من الأعلى. المفضلة وإكمال المشاهدة تظهر هنا.",
-                    "Pick Live, Movies or Series above. Favorites and Continue Watching show up here."),
-                color = Color.White, modifier = Modifier.padding(32.dp)
-            )
-        }
-        return
-    }
     LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MenuTile("📺", tr("مباشر", "Live TV"), tr("قنوات البث المباشر · Live Broadcasts", "Live Broadcasts · البث المباشر"),
+                    Color(0xFF1D6FE0), Color(0xFF0B2A66), "home-tiles", "live", autoFocus = true, modifier = Modifier.weight(1f)) { onTab(Tab.Live) }
+                MenuTile("🎬", tr("أفلام", "Movies"), tr("مكتبة الأفلام والسينما · VOD Cinema", "VOD Cinema · الأفلام"),
+                    Color(0xFFD98E0B), Color(0xFF5A3A05), "home-tiles", "vod", modifier = Modifier.weight(1f)) { onTab(Tab.Movies) }
+                MenuTile("🗂", tr("مسلسلات", "Series"), tr("المسلسلات والحلقات · TV Shows", "TV Shows · المسلسلات"),
+                    Color(0xFF8B3FE0), Color(0xFF3B1A70), "home-tiles", "series", modifier = Modifier.weight(1f)) { onTab(Tab.Series) }
+            }
+        }
         if (resume.isNotEmpty()) {
             item {
                 SectionTitle(tr("متابعة المشاهدة", "Continue watching"))
@@ -182,7 +183,7 @@ fun LiveList(list: List<Item>, onOpen: (Item) -> Unit) {
     }
     val fmt = remember { SimpleDateFormat("HH:mm") }
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().background(CardBg).padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 64.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp).clip(RoundedCornerShape(20.dp)).background(CardBg).padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 64.dp)) {
             Text(shown?.name ?: tr("اختر قناة", "Pick a channel"), color = Gold, fontSize = 16.sp, maxLines = 1)
             if (epg.isEmpty()) {
                 Text(tr("لا يوجد دليل برامج", "No program guide"), color = Color.Gray, fontSize = 13.sp)
@@ -190,7 +191,7 @@ fun LiveList(list: List<Item>, onOpen: (Item) -> Unit) {
                 epg.take(2).forEachIndexed { i, e ->
                     val label = if (i == 0) tr("الآن", "Now") else tr("التالي", "Next")
                     Text("$label  ${fmt.format(Date(e.start * 1000))}-${fmt.format(Date(e.end * 1000))}  ${e.title}",
-                        color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        color = Color.White, fontSize = 13.sp, fontFamily = Mono, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -204,11 +205,11 @@ fun LiveList(list: List<Item>, onOpen: (Item) -> Unit) {
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Poster(ch.icon, Modifier.size(width = 64.dp, height = 40.dp))
-                        Text(ch.name, color = Color.White, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(ch.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     val fav = App.isFav(ch)
                     Box(
-                        Modifier.tvClick("live-list", "fav" + ch.id, shape = RoundedCornerShape(10.dp)) { App.toggleFav(ch) }
+                        Modifier.tvClick("live-list", "fav" + ch.id, shape = RoundedCornerShape(16.dp)) { App.toggleFav(ch) }
                             .background(CardBg).padding(horizontal = 14.dp, vertical = 10.dp)
                     ) { Text(if (fav) "★" else "☆", color = Gold, fontSize = 22.sp) }
                 }
@@ -275,7 +276,7 @@ fun SettingsTab() {
         }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
-        Text("Salim TV 1.0", color = Color.DarkGray)
+        Text("Salim TV 1.1", color = Color.DarkGray)
     }
 }
 
@@ -296,7 +297,7 @@ fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) ->
                 value = withContext(Dispatchers.IO) { runCatching { api.vodInfo(item.id) }.getOrDefault(VodInfo()) }
             }
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Poster(item.icon, Modifier.width(180.dp).aspectRatio(0.68f).clip(RoundedCornerShape(10.dp)))
+                Poster(item.icon, Modifier.width(180.dp).aspectRatio(0.68f).clip(RoundedCornerShape(16.dp)))
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(item.name, color = Color.White, fontSize = 24.sp)
                     if (info.meta.isNotBlank()) Text(info.meta, color = Color.Gray, fontSize = 14.sp)

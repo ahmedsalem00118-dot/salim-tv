@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,10 +33,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-val Gold = Color(0xFFFFC107)
-val Bg = Color(0xFF0E1117)
-val CardBg = Color(0xFF1B212C)
-val ChipBg = Color(0xFF2A3140)
+val Gold = Color(0xFF22D3EE) // accent (cyan), same glow style as the Salim IPTV web app
+val Bg = Color(0xFF040615)
+val CardBg = Color(0xFF0E1528)
+val ChipBg = Color(0xFF11182C)
+val Outline = Color(0xFF1F2A44)
+val Mono = androidx.compose.ui.text.font.FontFamily.Monospace
 
 /** Remembers which item was focused last on each screen so Back returns to it. */
 object FocusMem {
@@ -52,7 +56,7 @@ fun Modifier.tvClick(
     screen: String = "",
     key: String? = null,
     autoFocus: Boolean = false,
-    shape: Shape = RoundedCornerShape(10.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     onHighlight: (() -> Unit)? = null,
     onClick: () -> Unit
 ): Modifier {
@@ -75,7 +79,7 @@ fun Modifier.tvClick(
     LaunchedEffect(on) { if (on) onHighlight?.invoke() }
     return this
         .scale(scale)
-        .border(if (on) 3.dp else 0.dp, if (on) Gold else Color.Transparent, shape)
+        .border(if (on) 3.dp else 1.dp, if (on) Gold else Outline, shape)
         .clip(shape)
         .focusRequester(fr)
         .hoverable(src)
@@ -83,15 +87,16 @@ fun Modifier.tvClick(
 }
 
 @Composable
-fun Chip(text: String, selected: Boolean, screen: String, key: String, autoFocus: Boolean = false, onClick: () -> Unit) {
+fun Chip(text: String, selected: Boolean, screen: String, key: String, autoFocus: Boolean = false, accent: Color = Gold, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
     Box(
         Modifier
-            .tvClick(screen, key, autoFocus, RoundedCornerShape(20.dp), onClick = onClick)
-            .background(if (selected) Gold else ChipBg)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .tvClick(screen, key, autoFocus, shape, onClick = onClick)
+            .background(if (selected) Brush.horizontalGradient(listOf(accent, accent.copy(alpha = 0.55f))) else Brush.horizontalGradient(listOf(ChipBg, ChipBg)))
+            .padding(horizontal = 18.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text, color = if (selected) Color.Black else Color.White, fontSize = 15.sp, maxLines = 1)
+        Text(text, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -99,11 +104,11 @@ fun Chip(text: String, selected: Boolean, screen: String, key: String, autoFocus
 fun Btn(text: String, screen: String, key: String, autoFocus: Boolean = false, onClick: () -> Unit) {
     Box(
         Modifier
-            .tvClick(screen, key, autoFocus, RoundedCornerShape(12.dp), onClick = onClick)
+            .tvClick(screen, key, autoFocus, RoundedCornerShape(16.dp), onClick = onClick)
             .background(ChipBg)
             .padding(horizontal = 22.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
-    ) { Text(text, color = Color.White, fontSize = 17.sp, maxLines = 1) }
+    ) { Text(text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 }
 
 @Composable
@@ -120,7 +125,7 @@ fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress:
     Column(
         Modifier
             .width(width.dp)
-            .tvClick(screen, item.kind + item.id, autoFocus, RoundedCornerShape(10.dp), onClick = onClick)
+            .tvClick(screen, item.kind + item.id, autoFocus, RoundedCornerShape(16.dp), onClick = onClick)
             .background(CardBg)
     ) {
         Poster(item.icon, Modifier.fillMaxWidth().aspectRatio(0.68f))
@@ -130,7 +135,7 @@ fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress:
             }
         }
         Text(
-            item.name, color = Color.White, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            item.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(8.dp).heightIn(min = 36.dp)
         )
     }
@@ -161,4 +166,22 @@ fun fmtTime(ms: Long): String {
     val s = (ms / 1000).coerceAtLeast(0)
     val h = s / 3600; val m = (s % 3600) / 60; val sec = s % 60
     return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%02d:%02d".format(m, sec)
+}
+
+@Composable
+fun MenuTile(emoji: String, title: String, sub: String, accent: Color, dark: Color, screen: String, key: String, autoFocus: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        modifier
+            .tvClick(screen, key, autoFocus, shape, onClick = onClick)
+            .background(Brush.linearGradient(listOf(accent, dark)))
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(Modifier.size(44.dp).background(Color(0x33FFFFFF), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+            Text(emoji, fontSize = 22.sp)
+        }
+        Text(title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Text(sub, color = Color(0xCCFFFFFF), fontSize = 12.sp, maxLines = 1)
+    }
 }
