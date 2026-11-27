@@ -541,20 +541,36 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
         }
         return
     }
-    val found = remember(list, q) {
-        val all2 = list.filter { matchesSearch(it.name, q) }
-        if (all2.isNotEmpty()) arabicFirst(all2) { it.name }.take(300)
-        else {
-            val words = normSearch(q).split(' ').filter { it.length > 1 }
-            list.map { it to words.count { w -> normSearch(it.name).contains(w) } }
-                .filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }.take(300)
+    // Pre-normalize the index once, off the main thread.
+    var index by remember(list) { mutableStateOf<List<Pair<Item, String>>?>(null) }
+    LaunchedEffect(list) { index = withContext(Dispatchers.Default) { list.map { it to normSearch(it.name) } } }
+    var found by remember(list) { mutableStateOf<List<Item>>(emptyList()) }
+    var limit by remember(q) { mutableIntStateOf(100) }
+    LaunchedEffect(index, q) {
+        val idx = index ?: return@LaunchedEffect
+        delay(250) // debounce typing
+        found = withContext(Dispatchers.Default) {
+            val words = normSearch(q).split(' ').filter { it.isNotEmpty() }
+            val allm = idx.filter { (_, n) -> words.all { n.contains(it) } }.map { it.first }
+            val res = if (allm.isNotEmpty()) arabicFirst(allm) { it.name }
+            else {
+                val w2 = words.filter { it.length > 1 }
+                idx.map { it.first to w2.count { w -> it.second.contains(w) } }
+                    .filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
+            }
+            res.filter { !App.itemHidden(it) }.take(1000)
         }
-    }.filter { !App.itemHidden(it) }
+    }
     Column(Modifier.fillMaxSize()) {
         if (loading) Text(tr("جاري تحديث القائمة... ", "Updating list... ") + progress, color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
         Box(Modifier.weight(1f)) {
-            if (found.isEmpty()) Center { Text(tr("لا توجد نتائج", "No results") + " (" + tr("تم البحث في ", "searched ") + list.size + tr(" عنصر", " items") + ")", color = Color.White) }
-            else if (kind == "live") LiveList(found, onOpen) else PosterGrid(found, kind, onOpen)
+            if (index == null) Center { Text(tr("جاري التجهيز...", "Preparing..."), color = Color.White) }
+            else if (found.isEmpty()) Center { Text(tr("لا توجد نتائج", "No results") + " (" + tr("تم البحث في ", "searched ") + list.size + tr(" عنصر", " items") + ")", color = Color.White) }
+            else Column(Modifier.fillMaxSize()) {
+                if (found.size > limit) Btn(tr("عرض المزيد (${found.size - limit})", "Show more (${found.size - limit})"), "sr-$kind", "more") { limit += 100 }
+                val shown = found.take(limit)
+                if (kind == "live") LiveList(shown, onOpen) else PosterGrid(shown, kind, onOpen)
+            }
         }
     }
 }
