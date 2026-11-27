@@ -156,7 +156,13 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
             return@Loaded
         }
         val selected = catSel[kind]?.takeIf { s -> visible.any { it.id == s } } ?: visible.first().id
+        var q by remember(kind) { mutableStateOf("") }
         Column(Modifier.fillMaxSize()) {
+            SearchBox(q, { q = it }, tr("ابحث في هذا القسم", "Search this section"))
+            if (q.isNotBlank()) {
+                SectionResults(kind, q, selected, onOpen)
+                return@Column
+            }
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(visible, key = { it.id }) { c ->
                     val lk = App.isLocked("cat:$kind:${c.id}")
@@ -337,7 +343,7 @@ fun SettingsTab() {
         }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
-        Text("Salim TV 1.7", color = Color.DarkGray)
+        Text("Salim TV 1.8", color = Color.DarkGray)
     }
 }
 
@@ -408,4 +414,76 @@ fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) ->
             }
         }
     }
+}
+
+
+fun normSearch(t: String): String {
+    val sb = StringBuilder(t.length)
+    for (ch in java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD)) {
+        val c = ch.code
+        if (c in 0x064B..0x065F || c == 0x0670 || c == 0x0640 || c in 0x0300..0x036F) continue
+        sb.append(when (ch) {
+            'أ', 'إ', 'آ', 'ٱ' -> 'ا'
+            'ى' -> 'ي'
+            'ة' -> 'ه'
+            else -> ch.lowercaseChar()
+        })
+    }
+    return sb.toString().trim()
+}
+
+fun matchesSearch(name: String, q: String): Boolean {
+    val n = normSearch(name)
+    return normSearch(q).split(' ').filter { it.isNotEmpty() }.all { n.contains(it) }
+}
+
+@Composable
+fun SearchBox(q: String, onChange: (String) -> Unit, label: String) {
+    OutlinedTextField(
+        q, onChange, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), singleLine = true,
+        label = { Text(label) },
+        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+            focusedBorderColor = Gold, unfocusedBorderColor = Outline,
+            focusedLabelColor = Gold, unfocusedLabelColor = Color.Gray, cursorColor = Gold
+        )
+    )
+}
+
+private val sectionCache = HashMap<String, List<Item>>()
+
+@Composable
+fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) -> Unit) {
+    val api = App.api ?: return
+    val ck = api.server + api.user + kind
+    var all by remember(ck) { mutableStateOf(sectionCache[ck]) }
+    var err by remember(ck) { mutableStateOf<String?>(null) }
+    var tries by remember(ck) { mutableIntStateOf(0) }
+    LaunchedEffect(ck, tries) {
+        if (all == null) {
+            err = null
+            val r = withContext(Dispatchers.IO) { runCatching { api.items(kind, null) } }
+            r.onSuccess { sectionCache[ck] = it; all = it }.onFailure { err = it.message ?: it.javaClass.simpleName }
+            if (all == null) {
+                // fall back to the open category only
+                val c = withContext(Dispatchers.IO) { runCatching { api.items(kind, selectedCat) } }
+                c.onSuccess { all = it }
+            }
+        }
+    }
+    val list = all
+    if (list == null) {
+        Center {
+            if (err != null) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(tr("تعذر تحميل القسم", "Could not load section") + " ($err)", color = Color.White)
+                Btn(tr("إعادة المحاولة", "Retry"), "sr-$kind", "retry") { tries++ }
+            } else Text(tr("جاري تحميل القسم للبحث...", "Loading section for search..."), color = Color.White)
+        }
+        return
+    }
+    val found = remember(list, q) {
+        arabicFirst(list.filter { matchesSearch(it.name, q) }) { it.name }.take(300)
+    }.filter { !App.itemHidden(it) }
+    if (found.isEmpty()) Center { Text(tr("لا توجد نتائج", "No results"), color = Color.White) }
+    else if (kind == "live") LiveList(found, onOpen) else PosterGrid(found, kind, onOpen)
 }

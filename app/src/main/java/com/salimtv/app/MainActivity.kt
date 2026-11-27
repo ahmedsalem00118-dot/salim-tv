@@ -79,7 +79,7 @@ fun Root() {
     var tab by remember { mutableStateOf(Tab.Home) }
     val catSel = remember { mutableStateMapOf<String, String>() }
     val top = stack.lastOrNull()
-    val tabs = (listOf(Tab.Home) + App.applyOrder("tabs", Tab.values().filter { it != Tab.Home }) { it.name }).filter { t ->
+    val tabs = (listOf(Tab.Home) + App.applyOrder("tabs", Tab.values().filter { it != Tab.Home && it != Tab.Search }) { it.name }).filter { t ->
         when (t) { Tab.Live -> !App.secHidden("live"); Tab.Movies -> !App.secHidden("vod"); Tab.Series -> !App.secHidden("series"); Tab.Radio -> !App.secHidden("radio"); else -> true }
     }
     LaunchedEffect(tabs.size, tab) { if (tab !in tabs) tab = Tab.Home }

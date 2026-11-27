@@ -44,8 +44,10 @@ fun RadioTab(onOpen: (Item) -> Unit) {
     val all = remember { loadStations(ctx) }
     var cat by remember { mutableStateOf("all") }
     val cats = remember(all) { listOf("all") + all.map { it.cat }.distinct() }
-    val shown = remember(all, cat) { if (cat == "all") all else all.filter { it.cat == cat } }
+    val shown = remember(all, cat, q) { (if (cat == "all") all else all.filter { it.cat == cat }).filter { q.isBlank() || matchesSearch(it.ar, q) || matchesSearch(it.en, q) } }
+    var q by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
+        SearchBox(q, { q = it }, tr("ابحث في الراديو", "Search radio"))
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(cats, key = { it }) { c ->
                 Chip(radioCatName(c), c == cat, "radio-cat", c, accent = Color(0xFFC0392B)) { cat = c }
