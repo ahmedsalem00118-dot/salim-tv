@@ -1,6 +1,8 @@
 name: Build Play AAB
 on:
   workflow_dispatch:
+  push:
+    tags: ["play-*"]
 permissions:
   contents: write
 jobs:
