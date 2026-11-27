@@ -305,6 +305,7 @@ fun SettingsTab() {
         if (!App.pinSet) {
             Text(tr("اعمل رقم سري عشان تقدر تخفي أقسام وتصنيفات.", "Set a PIN to hide sections and categories."), color = Color.Gray)
             Btn(tr("إنشاء رقم سري", "Set PIN"), "settings", "pin-create") { App.pinFlow = PinFlow.Create }
+            Btn(tr("🔒 التصنيفات المقفولة", "🔒 Locked categories"), "settings", "locked-cats0") { App.openLockScreen() }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Btn(if (App.unlocked) tr("🔓 قفل الآن", "🔓 Lock now") else tr("🔒 فتح", "🔒 Unlock"), "settings", "pin-toggle") {
@@ -313,6 +314,7 @@ fun SettingsTab() {
                 Btn(tr("تغيير الرقم", "Change PIN"), "settings", "pin-change") { App.pinFlow = PinFlow.ChangeVerify }
                 Btn(tr("حذف الرقم", "Remove PIN"), "settings", "pin-remove") { App.pinFlow = PinFlow.RemoveVerify }
             }
+            Btn(tr("🔒 التصنيفات المقفولة", "🔒 Locked categories"), "settings", "locked-cats") { App.openLockScreen() }
             Text(tr("إخفاء قسم كامل:", "Hide a whole section:"), color = Color.Gray)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf("live" to tr("مباشر", "Live"), "vod" to tr("أفلام", "Movies"), "series" to tr("مسلسلات", "Series")).forEach { (k, label) ->
@@ -320,7 +322,7 @@ fun SettingsTab() {
                     Chip((if (lk) "🔒 " else "") + label, lk, "settings", "sec-$k") { App.tryToggleLock("sec:$k") }
                 }
             }
-            Text(tr("لإخفاء تصنيف: افتح القسم واختر التصنيف واضغط إخفاء التصنيف (وأنت مفتوح).", "To hide a category: open its section, select it and press Hide category (while unlocked)."), color = Color.Gray)
+            Text(tr("لقفل التصنيفات استخدم التصنيفات المقفولة من فوق، أو زر إخفاء التصنيف داخل القسم.", "To lock categories use Locked categories above, or the Hide category button inside a section."), color = Color.Gray)
         }
         val api = App.api
         if (api != null) {
@@ -330,7 +332,7 @@ fun SettingsTab() {
         }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
-        Text("Salim TV 1.3", color = Color.DarkGray)
+        Text("Salim TV 1.4", color = Color.DarkGray)
     }
 }
 

@@ -80,6 +80,13 @@ object App {
     val locked = mutableStateListOf<String>()
     var pinFlow by mutableStateOf<PinFlow?>(null)
     val order = mutableStateMapOf<String, List<String>>()
+    var lockScreen by mutableStateOf(false)
+    var openAfterPin by mutableStateOf(false)
+    fun openLockScreen() {
+        if (!pinSet) { openAfterPin = true; pinFlow = PinFlow.Create }
+        else if (!unlocked) { openAfterPin = true; pinFlow = PinFlow.Unlock }
+        else lockScreen = true
+    }
     var arrange by mutableStateOf<ArrangeReq?>(null)
 
     /** User order wins; unknown ids keep their (default) relative order at the end. */
@@ -192,3 +199,10 @@ data class ArrangeReq(val key: String, val title: String, val entries: List<Pair
 fun isArabic(name: String): Boolean =
     name.any { it in '\u0600'..'\u06FF' } || Regex("(?i)(^|[^a-z])(ar|arab|arabic)([^a-z]|$)").containsMatchIn(name)
 fun <T> arabicFirst(list: List<T>, name: (T) -> String): List<T> = list.sortedBy { if (isArabic(name(it))) 0 else 1 }
+
+private val adultLatin = Regex("(?i)(^|[^a-z])(adults?|xxx|porn|porno|sex|erotic|hentai|nsfw|playboy|brazzers|18 ?plus)([^a-z]|$)")
+private val adultArabic = listOf("للكبار", "اباحي", "إباحي", "اباحية", "إباحية", "جنس", "سكس", "بالغين", "للبالغين", "+١٨", "١٨+", "عاري")
+fun looksAdult(name: String): Boolean {
+    val n = name.lowercase()
+    return adultLatin.containsMatchIn(n) || n.contains("18+") || n.contains("+18") || adultArabic.any { n.contains(it) }
+}

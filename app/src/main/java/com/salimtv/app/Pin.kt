@@ -33,7 +33,7 @@ fun PinOverlay(flow: PinFlow) {
     var err by remember(flow) { mutableStateOf("") }
     val confirm = flow == PinFlow.Create || flow == PinFlow.ChangeNew
     val fr = remember(flow) { FocusRequester() }
-    BackHandler { App.pinFlow = null }
+    BackHandler { App.pinFlow = null; App.openAfterPin = false }
     LaunchedEffect(flow) { delay(200); runCatching { fr.requestFocus() } }
 
     fun submit() {
@@ -41,13 +41,13 @@ fun PinOverlay(flow: PinFlow) {
             PinFlow.Create, PinFlow.ChangeNew -> {
                 if (pin.length < 4) err = tr("الرقم السري 4 أرقام على الأقل", "PIN must be at least 4 digits")
                 else if (pin != pin2) err = tr("الرقمان غير متطابقين", "PINs do not match")
-                else { App.setPin(pin); App.pinFlow = null }
+                else { App.setPin(pin); App.pinFlow = null; afterPin() }
             }
             else -> {
                 val r = App.checkPin(pin)
                 if (r == null) {
                     when (flow) {
-                        PinFlow.Unlock -> { App.unlocked = true; App.pinFlow = null }
+                        PinFlow.Unlock -> { App.unlocked = true; App.pinFlow = null; afterPin() }
                         PinFlow.ChangeVerify -> App.pinFlow = PinFlow.ChangeNew
                         PinFlow.RemoveVerify -> { App.removePin(); App.pinFlow = null }
                         else -> App.pinFlow = null
@@ -91,8 +91,12 @@ fun PinOverlay(flow: PinFlow) {
             if (err.isNotEmpty()) Text(err, color = Color(0xFFFF8A80))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Btn(tr("تأكيد", "OK"), "pin", "ok") { submit() }
-                Btn(tr("إلغاء", "Cancel"), "pin", "cancel") { App.pinFlow = null }
+                Btn(tr("إلغاء", "Cancel"), "pin", "cancel") { App.pinFlow = null; App.openAfterPin = false }
             }
         }
     }
+}
+
+private fun afterPin() {
+    if (App.openAfterPin) { App.openAfterPin = false; App.lockScreen = true }
 }
