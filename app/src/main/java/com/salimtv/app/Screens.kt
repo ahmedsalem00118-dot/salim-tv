@@ -345,7 +345,7 @@ fun SettingsTab() {
         }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
-        Text("Salim TV 2.0", color = Color.DarkGray)
+        Text("Salim TV 2.1", color = Color.DarkGray)
     }
 }
 
@@ -453,43 +453,83 @@ fun SearchBox(q: String, onChange: (String) -> Unit, label: String) {
 }
 
 private val sectionCache = HashMap<String, List<Item>>()
+private const val INDEX_TTL_MS = 24L * 3600 * 1000
+
+private fun indexFile(ctx: android.content.Context, ck: String) =
+    java.io.File(ctx.cacheDir, "idx_" + Integer.toHexString(ck.hashCode()) + ".json")
+
+private fun readIndex(ctx: android.content.Context, ck: String): Pair<Long, List<Item>>? = runCatching {
+    val f = indexFile(ctx, ck)
+    if (!f.exists()) return null
+    val o = org.json.JSONObject(f.readText())
+    val a = o.getJSONArray("items")
+    val out = ArrayList<Item>(a.length())
+    for (i in 0 until a.length()) {
+        val x = a.getJSONArray(i)
+        out.add(Item(x.getString(0), x.getString(1), x.getString(2), x.optString(3).ifBlank { null }, x.optString(4), x.optString(5), x.optString(6)))
+    }
+    o.getLong("ts") to out as List<Item>
+}.getOrNull()
+
+private fun writeIndex(ctx: android.content.Context, ck: String, items: List<Item>) {
+    runCatching {
+        val a = org.json.JSONArray()
+        items.forEach { a.put(org.json.JSONArray(listOf(it.kind, it.id, it.name, it.icon ?: "", it.ext, it.extra, it.cat))) }
+        indexFile(ctx, ck).writeText(org.json.JSONObject().put("ts", System.currentTimeMillis()).put("items", a).toString())
+    }
+}
 
 @Composable
 fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) -> Unit) {
     val api = App.api ?: return
+    val ctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val ck = api.server + api.user + kind
     var all by remember(ck) { mutableStateOf(sectionCache[ck]) }
     var err by remember(ck) { mutableStateOf<String?>(null) }
     var tries by remember(ck) { mutableIntStateOf(0) }
     var progress by remember(ck) { mutableStateOf("") }
+    var loading by remember(ck) { mutableStateOf(false) }
     LaunchedEffect(ck, tries) {
-        if (all == null) {
-            err = null
-            val r = withContext(Dispatchers.IO) { runCatching { api.items(kind, null) } }
-            var got: List<Item>? = r.getOrNull()?.takeIf { it.isNotEmpty() }
-            if (r.isFailure) err = r.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }
-            if (got == null) {
-                // The server gave nothing for the whole section: load it category by category.
-                val cr = withContext(Dispatchers.IO) { runCatching { api.categories(kind) } }
-                val cats = cr.getOrNull().orEmpty()
-                val acc = ArrayList<Item>()
-                var done = 0
-                var fails = 0
-                for (chunk in cats.chunked(4)) {
-                    val parts = withContext(Dispatchers.IO) {
-                        coroutineScope {
-                            chunk.map { c -> async { runCatching { api.items(kind, c.id) } } }.map { it.await() }
-                        }
-                    }
-                    parts.forEach { pr -> pr.onSuccess { acc.addAll(it) }.onFailure { fails++ } }
-                    done += chunk.size
-                    progress = "$done/${cats.size}"
-                }
-                if (acc.isNotEmpty()) { got = acc.distinctBy { it.id }; err = null }
-                else if (err == null) err = if (cats.isEmpty()) "no categories" else "empty ($fails failed)"
+        err = null
+        var fresh = false
+        if (tries == 0) {
+            val disk = withContext(Dispatchers.IO) { readIndex(ctx, ck) }
+            if (disk != null) {
+                all = disk.second; sectionCache[ck] = disk.second
+                fresh = System.currentTimeMillis() - disk.first < INDEX_TTL_MS
             }
-            if (got != null) { sectionCache[ck] = got; all = got }
         }
+        if (fresh) return@LaunchedEffect
+        loading = true
+        val hadCache = all != null
+        val cats = withContext(Dispatchers.IO) { runCatching { api.categories(kind) } }.getOrNull().orEmpty()
+        val acc = ArrayList<Item>()
+        var fails = 0
+        var done = 0
+        val sem = kotlinx.coroutines.sync.Semaphore(8)
+        // Load categories in parallel, publish partial results as each batch lands.
+        for (chunk in cats.chunked(8)) {
+            val parts = withContext(Dispatchers.IO) {
+                coroutineScope {
+                    chunk.map { c -> async { sem.acquire(); try { runCatching { api.items(kind, c.id) } } finally { sem.release() } } }.map { it.await() }
+                }
+            }
+            parts.forEach { pr -> pr.onSuccess { acc.addAll(it) }.onFailure { fails++ } }
+            done += chunk.size
+            progress = "$done/${cats.size}"
+            if (!hadCache && acc.isNotEmpty()) all = ArrayList(acc)
+        }
+        var result: List<Item>? = acc.distinctBy { it.id }.takeIf { it.isNotEmpty() }
+        if (result == null) {
+            val r = withContext(Dispatchers.IO) { runCatching { api.items(kind, null) } }
+            result = r.getOrNull()?.takeIf { it.isNotEmpty() }
+            if (result == null) err = r.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName } ?: "empty ($fails failed)"
+        }
+        if (result != null) {
+            all = result; sectionCache[ck] = result
+            withContext(Dispatchers.IO) { writeIndex(ctx, ck, result) }
+        }
+        loading = false
     }
     val list = all
     if (list == null) {
@@ -502,14 +542,19 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
         return
     }
     val found = remember(list, q) {
-        val all = list.filter { matchesSearch(it.name, q) }
-        if (all.isNotEmpty()) arabicFirst(all) { it.name }.take(300)
+        val all2 = list.filter { matchesSearch(it.name, q) }
+        if (all2.isNotEmpty()) arabicFirst(all2) { it.name }.take(300)
         else {
             val words = normSearch(q).split(' ').filter { it.length > 1 }
             list.map { it to words.count { w -> normSearch(it.name).contains(w) } }
                 .filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }.take(300)
         }
     }.filter { !App.itemHidden(it) }
-    if (found.isEmpty()) Center { Text(tr("لا توجد نتائج", "No results") + " (" + tr("تم البحث في ", "searched ") + list.size + tr(" عنصر", " items") + ")", color = Color.White) }
-    else if (kind == "live") LiveList(found, onOpen) else PosterGrid(found, kind, onOpen)
+    Column(Modifier.fillMaxSize()) {
+        if (loading) Text(tr("جاري تحديث القائمة... ", "Updating list... ") + progress, color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
+        Box(Modifier.weight(1f)) {
+            if (found.isEmpty()) Center { Text(tr("لا توجد نتائج", "No results") + " (" + tr("تم البحث في ", "searched ") + list.size + tr(" عنصر", " items") + ")", color = Color.White) }
+            else if (kind == "live") LiveList(found, onOpen) else PosterGrid(found, kind, onOpen)
+        }
+    }
 }
