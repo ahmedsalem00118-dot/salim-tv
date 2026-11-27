@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import org.json.JSONArray
 import org.json.JSONObject
 
+data class Account(val id: String, val server: String, val user: String, val pass: String)
+
 class Store(ctx: Context) {
     private val sp = ctx.getSharedPreferences("salimtv", Context.MODE_PRIVATE)
     var server: String
@@ -20,6 +22,18 @@ class Store(ctx: Context) {
     var pass: String
         get() = sp.getString("pass", "") ?: ""
         set(v) { sp.edit().putString("pass", v).apply() }
+    var activeId: String
+        get() = sp.getString("activeId", "") ?: ""
+        set(v) { sp.edit().putString("activeId", v).apply() }
+    fun loadAccounts(): List<Account> = try {
+        val a = JSONArray(sp.getString("accounts", "[]"))
+        (0 until a.length()).map { a.getJSONObject(it) }.map { Account(it.optString("id"), it.optString("s"), it.optString("u"), it.optString("p")) }
+    } catch (e: Exception) { emptyList() }
+    fun saveAccounts(l: List<Account>) {
+        val a = JSONArray(); l.forEach { a.put(JSONObject().put("id", it.id).put("s", it.server).put("u", it.user).put("p", it.pass)) }
+        sp.edit().putString("accounts", a.toString()).apply()
+    }
+    private fun k(b: String) = if (activeId.isEmpty() || activeId == "a1") b else b + "_" + activeId
     var lang: String
         get() = sp.getString("lang", "ar") ?: "ar"
         set(v) { sp.edit().putString("lang", v).apply() }
@@ -43,7 +57,7 @@ class Store(ctx: Context) {
     } catch (e: Exception) { emptyMap() }
 
     fun clearLogin() { sp.edit().remove("server").remove("user").remove("pass").apply() }
-    fun clearUserData() { sp.edit().remove("favs").remove("resume").apply() }
+    fun clearUserData() { sp.edit().remove(k("favs")).remove(k("resume")).apply() }
 
     private fun itemJson(i: Item) = JSONObject().put("k", i.kind).put("i", i.id).put("n", i.name).put("c", i.icon ?: "").put("e", i.ext).put("x", i.extra).put("g", i.cat)
     private fun jsonItem(o: JSONObject) = Item(o.optString("k"), o.optString("i"), o.optString("n"), o.optString("c").ifBlank { null }, o.optString("e"), o.optString("x"), o.optString("g"))
@@ -52,23 +66,50 @@ class Store(ctx: Context) {
 
     fun saveFavs(l: List<Item>) {
         val a = JSONArray(); l.forEach { a.put(itemJson(it)) }
-        sp.edit().putString("favs", a.toString()).apply()
+        sp.edit().putString(k("favs"), a.toString()).apply()
     }
     fun loadFavs(): List<Item> = try {
-        val a = JSONArray(sp.getString("favs", "[]")); (0 until a.length()).map { jsonItem(a.getJSONObject(it)) }
+        val a = JSONArray(sp.getString(k("favs"), "[]")); (0 until a.length()).map { jsonItem(a.getJSONObject(it)) }
     } catch (e: Exception) { emptyList() }
 
     fun saveResume(l: List<Resume>) {
         val a = JSONArray(); l.forEach { a.put(JSONObject().put("r", reqJson(it.req)).put("p", it.pos).put("d", it.dur)) }
-        sp.edit().putString("resume", a.toString()).apply()
+        sp.edit().putString(k("resume"), a.toString()).apply()
     }
     fun loadResume(): List<Resume> = try {
-        val a = JSONArray(sp.getString("resume", "[]"))
+        val a = JSONArray(sp.getString(k("resume"), "[]"))
         (0 until a.length()).map { a.getJSONObject(it) }.map { Resume(jsonReq(it.getJSONObject("r")), it.optLong("p"), it.optLong("d")) }
     } catch (e: Exception) { emptyList() }
 }
 
 object App {
+    val accounts = mutableStateListOf<Account>()
+    var activeId by mutableStateOf("")
+    var showAccounts by mutableStateOf(false)
+    fun activate(a: Account) {
+        store.activeId = a.id; activeId = a.id
+        store.server = a.server; store.user = a.user; store.pass = a.pass
+        favs.clear(); favs.addAll(store.loadFavs())
+        resume.clear(); resume.addAll(store.loadResume())
+        acct = null; accountInfo = ""
+        api = Api(a.server, a.user, a.pass)
+    }
+    fun addAccount(server: String, user: String, pass: String) {
+        val ex = accounts.indexOfFirst { it.server == server && it.user == user }
+        val acc = if (ex >= 0) accounts[ex].copy(pass = pass).also { accounts[ex] = it }
+        else Account("a" + System.currentTimeMillis(), server, user, pass).also { accounts.add(it) }
+        store.saveAccounts(accounts)
+        activate(acc)
+    }
+    fun removeAccount(id: String) {
+        val wasActive = id == activeId
+        accounts.removeAll { it.id == id }
+        store.saveAccounts(accounts)
+        if (wasActive) {
+            if (accounts.isNotEmpty()) activate(accounts.first())
+            else { store.clearLogin(); store.activeId = ""; activeId = ""; api = null; accountInfo = ""; acct = null; favs.clear(); resume.clear() }
+        }
+    }
     var inPip by mutableStateOf(false)
     var playerActive = false
     var playerPlaying = false
@@ -153,12 +194,18 @@ object App {
     fun init(ctx: Context) {
         store = Store(ctx.applicationContext)
         lang.value = store.lang
+        accounts.addAll(store.loadAccounts())
+        if (accounts.isEmpty() && store.server.isNotBlank() && store.user.isNotBlank()) {
+            accounts.add(Account("a1", store.server, store.user, store.pass)); store.saveAccounts(accounts); store.activeId = "a1"
+        }
+        if (accounts.isNotEmpty() && accounts.none { it.id == store.activeId }) store.activeId = accounts.first().id
+        activeId = store.activeId
         favs.addAll(store.loadFavs())
         resume.addAll(store.loadResume())
         locked.addAll(store.loadLocked())
         order.putAll(store.loadOrder())
         pinSet = store.pinHash.isNotBlank()
-        if (store.server.isNotBlank() && store.user.isNotBlank()) api = Api(store.server, store.user, store.pass)
+        accounts.firstOrNull { it.id == activeId }?.let { api = Api(it.server, it.user, it.pass) }
     }
 
     fun setLang(l: String) { lang.value = l; store.lang = l }
@@ -179,7 +226,7 @@ object App {
         store.saveResume(resume)
     }
 
-    fun logout() { store.clearLogin(); api = null; accountInfo = ""; acct = null }
+    fun logout() { removeAccount(activeId) }
     fun clearData() { favs.clear(); resume.clear(); store.clearUserData() }
 }
 

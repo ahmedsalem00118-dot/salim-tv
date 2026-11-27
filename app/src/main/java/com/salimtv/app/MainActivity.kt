@@ -107,6 +107,7 @@ fun SalimApp() {
                 Box(Modifier.fillMaxSize()) {
                     if (App.api == null) LoginScreen() else Root()
                     App.arrange?.let { ArrangeOverlay(it) }
+                    if (App.showAccounts) AccountsOverlay()
                     if (App.lockScreen) LockedCategoriesOverlay()
                     App.pinFlow?.let { PinOverlay(it) }
                 }

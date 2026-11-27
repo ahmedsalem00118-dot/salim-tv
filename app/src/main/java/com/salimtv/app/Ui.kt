@@ -90,7 +90,7 @@ fun Modifier.tvClick(
 
 @Composable
 fun Chip(text: String, selected: Boolean, screen: String, key: String, autoFocus: Boolean = false, accent: Color = Gold, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(50)
     Box(
         Modifier
             .tvClick(screen, key, autoFocus, shape, onClick = onClick)
@@ -124,15 +124,29 @@ fun Poster(url: String?, modifier: Modifier = Modifier) {
 
 @Composable
 fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress: Float = 0f, width: Int = 130, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    val isLive = item.kind == "live" || item.kind == "radio"
+    val rating = item.extra.toDoubleOrNull()?.takeIf { it > 0 && (item.kind == "vod" || item.kind == "series") }
     Column(
-        Modifier
-            .width(width.dp)
-            .tvClick(screen, item.kind + item.id, autoFocus, RoundedCornerShape(16.dp), onClick = onClick)
-            .background(CardBg)
+        (if (width >= 400) Modifier.fillMaxWidth() else Modifier.width(width.dp))
+            .tvClick(screen, item.kind + item.id, autoFocus, shape, onClick = onClick)
+            .background(Color(0xFF131318))
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(0.68f)) {
-            Poster(item.icon, Modifier.fillMaxSize())
-            if (item.kind == "radio") Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("📻", fontSize = 40.sp) }
+        Box(Modifier.fillMaxWidth().aspectRatio(if (isLive) 1.1f else 0.72f).background(Color(0xFF0B0F1E))) {
+            if (!item.icon.isNullOrBlank()) {
+                AsyncImage(model = item.icon, contentDescription = null, contentScale = if (isLive) ContentScale.Fit else ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().padding(if (isLive) 14.dp else 0.dp))
+            } else {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(44.dp).background(Color(0xFF1B2236), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                        Text(when (item.kind) { "live" -> "📺"; "series" -> "🗂"; "radio" -> "📻"; else -> "🎬" }, fontSize = 20.sp)
+                    }
+                }
+            }
+            if (rating != null) {
+                Text("★ " + (if (rating > 10) 10 else Math.round(rating)).toString() + "/10", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(Color(0xFF3498DB), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
+            }
         }
         if (progress > 0f) {
             Box(Modifier.fillMaxWidth().height(4.dp).background(ChipBg)) {
@@ -140,8 +154,9 @@ fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress:
             }
         }
         Text(
-            item.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(8.dp).heightIn(min = 36.dp)
+            item.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp).heightIn(min = 36.dp)
         )
     }
 }
@@ -174,17 +189,22 @@ fun fmtTime(ms: Long): String {
 }
 
 @Composable
-fun MenuTile(emoji: String, title: String, sub: String, accent: Color, dark: Color, screen: String, key: String, autoFocus: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun MenuTile(emoji: String, title: String, sub: String, accent: Color, dark: Color, screen: String, key: String, autoFocus: Boolean = false, modifier: Modifier = Modifier, count: String = "", onClick: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     Column(
         modifier
             .tvClick(screen, key, autoFocus, shape, onClick = onClick)
-            .background(Brush.linearGradient(listOf(accent, dark)))
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .background(Brush.linearGradient(listOf(dark, accent)))
+            .border(1.5.dp, accent.copy(alpha = 0.9f), shape)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(Modifier.size(44.dp).background(Color(0x33FFFFFF), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-            Text(emoji, fontSize = 22.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Box(Modifier.size(44.dp).background(Color(0x33FFFFFF), RoundedCornerShape(12.dp)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                Text(emoji, fontSize = 22.sp)
+            }
+            if (count.isNotEmpty()) Text(count, color = Gold, fontSize = 11.sp, fontFamily = Mono, fontWeight = FontWeight.Bold,
+                modifier = Modifier.background(Color(0x99000000), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp))
         }
         Text(title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         Text(sub, color = Color(0xCCFFFFFF), fontSize = 12.sp, maxLines = 1)

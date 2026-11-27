@@ -1,6 +1,7 @@
 package com.salimtv.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -75,9 +76,8 @@ fun LoginScreen() {
                 val r = runCatching { withContext(Dispatchers.IO) { api.login() } }
                 busy = false
                 if (r.isSuccess) {
-                    App.store.server = s; App.store.user = user.trim(); App.store.pass = pass
+                    App.addAccount(s, user.trim(), pass)
                     App.accountInfo = r.getOrDefault("")
-                    App.api = api
                 } else error = tr("فشل الدخول: ", "Sign-in failed: ") + (r.exceptionOrNull()?.message ?: "")
             }
         }
@@ -102,8 +102,9 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
     LaunchedEffect(homeApi) {
         if (homeApi != null) runCatching { withContext(Dispatchers.IO) { homeApi.accountInfo() } }.onSuccess { App.acct = it }
     }
+    val cLive by rememberCounts("live"); val cVod by rememberCounts("vod"); val cSer by rememberCounts("series")
+    fun cnt(m: Map<String, Int>, w: String) = m.values.sum().let { if (it > 0) fmtNum(it) + " " + w else "" }
     LazyColumn(Modifier.fillMaxSize()) {
-        item { SubscriptionCard() }
         item {
             val sections = App.applyOrder("tabs", listOf(Tab.Live, Tab.Movies, Tab.Series, Tab.Radio)) { it.name }
                 .filter { !App.secHidden(when (it) { Tab.Live -> "live"; Tab.Movies -> "vod"; Tab.Series -> "series"; else -> "radio" }) }
@@ -111,14 +112,25 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
                 sections.forEachIndexed { i, t ->
                     when (t) {
                         Tab.Live -> MenuTile("📺", tr("مباشر", "Live TV"), tr("قنوات البث المباشر · Live Broadcasts", "Live Broadcasts · البث المباشر"),
-                            Color(0xFF1D6FE0), Color(0xFF0B2A66), "home-tiles", "live", autoFocus = i == 0, modifier = Modifier.weight(1f)) { onTab(Tab.Live) }
+                            Color(0xFF1D6FE0), Color(0xFF0B2A66), "home-tiles", "live", autoFocus = i == 0, modifier = Modifier.weight(1f), count = cnt(cLive, tr("قناة", "ch"))) { onTab(Tab.Live) }
                         Tab.Movies -> MenuTile("🎬", tr("أفلام", "Movies"), tr("مكتبة الأفلام والسينما · VOD Cinema", "VOD Cinema · الأفلام"),
-                            Color(0xFFD98E0B), Color(0xFF5A3A05), "home-tiles", "vod", autoFocus = i == 0, modifier = Modifier.weight(1f)) { onTab(Tab.Movies) }
+                            Color(0xFFD98E0B), Color(0xFF5A3A05), "home-tiles", "vod", autoFocus = i == 0, modifier = Modifier.weight(1f), count = cnt(cVod, tr("فيلم", "movies"))) { onTab(Tab.Movies) }
                         Tab.Radio -> MenuTile("📻", tr("راديو", "Radio & Quran"), tr("إذاعات القرآن والراديو المباشر · Live Radio", "Live Radio · إذاعات القرآن والراديو"),
-                            Color(0xFFC0392B), Color(0xFF5A1A14), "home-tiles", "radio", autoFocus = i == 0, modifier = Modifier.weight(1f)) { onTab(Tab.Radio) }
+                            Color(0xFFC0392B), Color(0xFF5A1A14), "home-tiles", "radio", autoFocus = i == 0, modifier = Modifier.weight(1f), count = "35 Stations") { onTab(Tab.Radio) }
                         else -> MenuTile("🗂", tr("مسلسلات", "Series"), tr("المسلسلات والحلقات · TV Shows", "TV Shows · المسلسلات"),
-                            Color(0xFF8B3FE0), Color(0xFF3B1A70), "home-tiles", "series", autoFocus = i == 0, modifier = Modifier.weight(1f)) { onTab(Tab.Series) }
+                            Color(0xFF8B3FE0), Color(0xFF3B1A70), "home-tiles", "series", autoFocus = i == 0, modifier = Modifier.weight(1f), count = cnt(cSer, tr("مسلسل", "series"))) { onTab(Tab.Series) }
                     }
+                }
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Box(Modifier.weight(1f)) { SubscriptionCard() }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.tvClick("home-add", "add", shape = RoundedCornerShape(50)) { App.showAccounts = true }.padding(8.dp)) {
+                    Box(Modifier.size(48.dp).background(Color(0xFF141418), RoundedCornerShape(50)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                        Text("+", color = Color.White, fontSize = 24.sp)
+                    }
+                    Text(tr("حسابات", "ADD"), color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -135,10 +147,48 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
     }
 }
 
+/** Per-category item counts, built from the same section index the search uses (loaded once, cached for 24 h). */
+@Composable
+fun rememberCounts(kind: String): State<Map<String, Int>> {
+    val api = App.api
+    val ctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    return produceState<Map<String, Int>>(emptyMap(), api?.server, api?.user, kind) {
+        val a = api ?: return@produceState
+        val ck = a.server + a.user + kind
+        var list = sectionCache[ck]
+        if (list == null) {
+            val disk = withContext(Dispatchers.IO) { readIndex(ctx, ck) }
+            if (disk != null) { list = disk.second; sectionCache[ck] = list }
+        }
+        if (list == null) {
+            val cats = withContext(Dispatchers.IO) { runCatching { a.categories(kind) } }.getOrNull().orEmpty()
+            val acc = ArrayList<Item>()
+            val sem = kotlinx.coroutines.sync.Semaphore(8)
+            for (chunk in cats.chunked(8)) {
+                val parts = withContext(Dispatchers.IO) {
+                    coroutineScope { chunk.map { c -> async { sem.acquire(); try { runCatching { a.items(kind, c.id) } } finally { sem.release() } } }.map { it.await() } }
+                }
+                parts.forEach { pr -> pr.onSuccess { acc.addAll(it) } }
+                val m = HashMap<String, Int>(); acc.forEach { m[it.cat] = (m[it.cat] ?: 0) + 1 }
+                value = m
+            }
+            val res = acc.distinctBy { it.id }
+            if (res.isNotEmpty()) { sectionCache[ck] = res; withContext(Dispatchers.IO) { writeIndex(ctx, ck, res) } }
+            list = res
+        }
+        val m = HashMap<String, Int>(); list.forEach { m[it.cat] = (m[it.cat] ?: 0) + 1 }
+        value = m
+    }
+}
+
+fun fmtNum(n: Int) = java.text.NumberFormat.getIntegerInstance(java.util.Locale.US).format(n)
+
 @Composable
 fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit = { _, _ -> }) {
     val api = App.api ?: return
-    Loaded(kind, { api.categories(kind) }) { cats ->
+    val counts by rememberCounts(kind)
+    var catQ by remember(kind) { mutableStateOf("") }
+    Loaded(kind + api.user + api.server, { api.categories(kind) }) { cats ->
         if (cats.isEmpty()) {
             Center { Text(tr("لا توجد تصنيفات", "No categories"), color = Color.White) }
             return@Loaded
@@ -157,70 +207,114 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
             ?: (if (favList.isNotEmpty()) "__fav" else if (contList.isNotEmpty()) "__cont" else visible.first().id)
         val isSpecial = selected == "__fav" || selected == "__cont"
         var q by remember(kind) { mutableStateOf("") }
-        Column(Modifier.fillMaxSize()) {
-            SearchBox(q, { q = it }, tr("ابحث في هذا القسم", "Search this section"))
-            if (q.isNotBlank()) {
-                SectionResults(kind, q, selected, onOpen)
-                return@Column
+        var showSearch by remember(kind) { mutableStateOf(false) }
+        val total = counts.values.sum()
+        val selName = when (selected) { "__fav" -> tr("المفضلة", "Favorites"); "__cont" -> tr("متابعة المشاهدة", "Continue watching"); else -> visible.firstOrNull { it.id == selected }?.name ?: "" }
+        val selCount = when (selected) { "__fav" -> favList.size; "__cont" -> contList.size; else -> counts[selected] }
+        val kindLabel = when (kind) { "live" -> tr("قناة", "channels"); "vod" -> tr("فيلم", "movies"); else -> tr("مسلسل", "series") }
+        val sideBg = Color(0xFF07080D)
+        Column(Modifier.fillMaxSize().background(Color(0xFF050508))) {
+            // top bar
+            Row(Modifier.fillMaxWidth().height(52.dp).background(Color(0xFF07080D)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                    Text(selName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (selCount != null) Text(" ($selCount)", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(if (showSearch) "✕" else "🔍", fontSize = 18.sp, color = Color.White,
+                    modifier = Modifier.tvClick("cat-top-$kind", "search", shape = RoundedCornerShape(50)) { showSearch = !showSearch; if (!showSearch) q = "" }.padding(10.dp))
             }
-            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    Chip("★ " + tr("المفضلة", "Favorites") + " (${favList.size})", selected == "__fav", "cat-$kind", "__fav", accent = Color(0xFFD98E0B)) { catSel[kind] = "__fav" }
-                }
-                if (kind != "live") item {
-                    Chip("▶ " + tr("متابعة المشاهدة", "Continue watching") + " (${contList.size})", selected == "__cont", "cat-$kind", "__cont", accent = Color(0xFF1D6FE0)) { catSel[kind] = "__cont" }
-                }
-                items(visible, key = { it.id }) { c ->
-                    val lk = App.isLocked("cat:$kind:${c.id}")
-                    Chip((if (lk) "🔒 " else "") + c.name, c.id == selected, "cat-$kind", c.id) { catSel[kind] = c.id }
-                }
-                item {
-                    Chip(tr("↕ ترتيب التصنيفات", "↕ Reorder categories"), false, "cat-$kind", "arrangebtn", accent = Color(0xFF5B6478)) {
-                        App.arrange = ArrangeReq("cats:$kind", tr("ترتيب التصنيفات", "Reorder categories"), defaultCats.map { it.id to it.name })
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+            if (showSearch) SearchBox(q, { q = it }, tr("ابحث في هذا القسم", "Search this section"))
+            Row(Modifier.fillMaxSize()) {
+                // sidebar
+                Column(Modifier.fillMaxHeight().widthIn(min = 120.dp, max = 260.dp).fillMaxWidth(0.32f).background(sideBg)) {
+                    Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.foundation.text.BasicTextField(
+                            catQ, { catQ = it }, singleLine = true,
+                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(Gold),
+                            modifier = Modifier.weight(1f).background(Color(0xFF141418), RoundedCornerShape(10.dp)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
+                            decorationBox = { inner -> Box { if (catQ.isEmpty()) Text("🔍 " + tr("بحث في الأقسام", "Search categories"), color = Color.Gray, fontSize = 12.sp); inner() } }
+                        )
+                        Text("↕", color = Color.White, fontSize = 16.sp, modifier = Modifier.tvClick("cat-$kind", "arrangebtn", shape = RoundedCornerShape(10.dp)) {
+                            App.arrange = ArrangeReq("cats:$kind", tr("ترتيب التصنيفات", "Reorder categories"), defaultCats.map { it.id to it.name })
+                        }.background(Color(0xFF141418)).padding(horizontal = 10.dp, vertical = 8.dp))
                     }
-                }
-                if (!App.hiding && !isSpecial) {
-                    item {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).background(Color(0xFF0E0F16), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(kindLabel, color = Color.Gray, fontSize = 11.sp)
+                        Text(if (total > 0) fmtNum(total) else "…", color = Gold, fontSize = 12.sp, fontFamily = Mono, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    val shownCats = visible.filter { catQ.isBlank() || it.name.contains(catQ, true) }
+                    LazyColumn(Modifier.weight(1f)) {
+                        item { SideRow("★ " + tr("المفضلة", "Favorites"), favList.size.toString(), selected == "__fav", "cat-$kind", "__fav") { catSel[kind] = "__fav" } }
+                        if (kind != "live") item { SideRow("▶ " + tr("متابعة المشاهدة", "Continue watching"), contList.size.toString(), selected == "__cont", "cat-$kind", "__cont") { catSel[kind] = "__cont" } }
+                        items(shownCats, key = { it.id }) { c ->
+                            val lk = App.isLocked("cat:$kind:${c.id}")
+                            SideRow((if (lk) "🔒 " else "") + c.name, counts[c.id]?.toString() ?: "", c.id == selected, "cat-$kind", c.id) { catSel[kind] = c.id }
+                        }
+                    }
+                    if (!App.hiding && !isSpecial) {
                         val ck = "cat:$kind:$selected"
                         val lk = App.isLocked(ck)
-                        Chip(
-                            if (lk) tr("🔓 إظهار التصنيف", "🔓 Unhide category") else tr("🔒 إخفاء التصنيف", "🔒 Hide category"),
-                            false, "cat-$kind", "lockbtn", accent = Color(0xFF5B6478)
-                        ) { App.tryToggleLock(ck) }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                        Row(Modifier.fillMaxWidth().tvClick("cat-$kind", "lockbtn", shape = RoundedCornerShape(0.dp)) { App.tryToggleLock(ck) }.padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(if (lk) "🔓 " + tr("إظهار التصنيف", "Unhide category") else "🙈 " + tr("إخفاء التصنيف", "Hide category"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
-            }
-            if (selected == "__fav") {
-                if (favList.isEmpty()) Center { Text(tr("لا توجد مفضلة بعد. اضغط ☆ في صفحة العنصر", "No favorites yet. Tap ☆ on an item's page"), color = Color.White) }
-                else if (kind == "live") LiveList(favList, onOpen) else PosterGrid(favList, kind, onOpen)
-                return@Column
-            }
-            if (selected == "__cont") {
-                if (contList.isEmpty()) Center { Text(tr("لا شيء للمتابعة", "Nothing to continue"), color = Color.White) }
-                else PosterGrid(contList.map { Item("resume", it.req.key, it.req.title, it.req.icon) }, "cont-$kind") { it ->
-                    contList.firstOrNull { r -> r.req.key == it.id }?.let { r -> onPlay(listOf(r.req.copy(startMs = r.pos)), 0) }
+                Box(Modifier.fillMaxHeight().width(1.dp).background(Color(0x22FFFFFF)))
+                // content
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    if (q.isNotBlank()) { SectionResults(kind, q, selected, onOpen); return@Box }
+                    if (selected == "__fav") {
+                        if (favList.isEmpty()) Center { Text(tr("لا توجد مفضلة بعد. اضغط ☆ في صفحة العنصر", "No favorites yet. Tap ☆ on an item's page"), color = Color.White) }
+                        else PosterGrid(favList, kind, onOpen)
+                        return@Box
+                    }
+                    if (selected == "__cont") {
+                        if (contList.isEmpty()) Center { Text(tr("لا شيء للمتابعة", "Nothing to continue"), color = Color.White) }
+                        else PosterGrid(contList.map { Item("resume", it.req.key, it.req.title, it.req.icon) }, "cont-$kind") { it ->
+                            contList.firstOrNull { r -> r.req.key == it.id }?.let { r -> onPlay(listOf(r.req.copy(startMs = r.pos)), 0) }
+                        }
+                        return@Box
+                    }
+                    Loaded(kind + selected + api.user, { api.items(kind, selected) }) { list ->
+                        val sorted = remember(list) { arabicFirst(list) { it.name } }
+                        if (sorted.isEmpty()) Center { Text(tr("فارغ", "Empty"), color = Color.White) }
+                        else PosterGrid(sorted, kind, onOpen)
+                    }
                 }
-                return@Column
-            }
-            Loaded(kind + selected, { api.items(kind, selected) }) { list ->
-                val sorted = remember(list) { arabicFirst(list) { it.name } }
-                if (sorted.isEmpty()) Center { Text(tr("فارغ", "Empty"), color = Color.White) }
-                else if (kind == "live") LiveList(sorted, onOpen) else PosterGrid(sorted, kind, onOpen)
             }
         }
     }
 }
 
 @Composable
+fun SideRow(label: String, count: String, selected: Boolean, screen: String, key: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().tvClick(screen, key, shape = RoundedCornerShape(0.dp), onClick = onClick)
+            .background(if (selected) Color(0xFF2B6575) else Color.Transparent)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(label, color = Color.White, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (count.isNotEmpty()) Text(count, color = Color(0xFFB8BCC8), fontSize = 11.sp, fontFamily = Mono)
+    }
+}
+
+@Composable
 fun PosterGrid(list: List<Item>, kind: String, onOpen: (Item) -> Unit) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(130.dp),
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        columns = GridCells.Adaptive(if (kind == "live") 110.dp else 120.dp),
+        contentPadding = PaddingValues(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        gridItems(list, key = { it.id }) { it -> PosterCard(it, "grid-$kind") { onOpen(it) } }
+        gridItems(list, key = { it.id }) { it -> PosterCard(it, "grid-$kind", width = 400) { onOpen(it) } }
     }
 }
 
@@ -359,9 +453,10 @@ fun SettingsTab() {
             Text(tr("المستخدم: ", "User: ") + api.user, color = Color.Gray)
             if (App.accountInfo.isNotEmpty()) Text(tr("ينتهي الاشتراك: ", "Expires: ") + App.accountInfo, color = Color.Gray)
         }
+        Btn(tr("👥 إدارة الحسابات", "👥 Accounts"), "settings", "accounts") { App.showAccounts = true }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
-        Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
-        Text("Salim TV 2.5", color = Color.DarkGray)
+        Btn(tr("تسجيل خروج من هذا الحساب", "Sign out this account"), "settings", "logout") { App.logout() }
+        Text("Salim TV 2.6", color = Color.DarkGray)
     }
 }
 
@@ -585,7 +680,7 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
             else Column(Modifier.fillMaxSize()) {
                 if (found.size > limit) Btn(tr("عرض المزيد (${found.size - limit})", "Show more (${found.size - limit})"), "sr-$kind", "more") { limit += 100 }
                 val shown = found.take(limit)
-                if (kind == "live") LiveList(shown, onOpen) else PosterGrid(shown, kind, onOpen)
+                PosterGrid(shown, kind, onOpen)
             }
         }
     }
