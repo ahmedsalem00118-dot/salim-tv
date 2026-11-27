@@ -125,9 +125,9 @@ fun Root() {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
                     Tab.Home -> HomeTab(::open, ::play) { tab = it }
-                    Tab.Live -> CatalogTab("live", catSel, ::open)
-                    Tab.Movies -> CatalogTab("vod", catSel, ::open)
-                    Tab.Series -> CatalogTab("series", catSel, ::open)
+                    Tab.Live -> CatalogTab("live", catSel, ::open, ::play)
+                    Tab.Movies -> CatalogTab("vod", catSel, ::open, ::play)
+                    Tab.Series -> CatalogTab("series", catSel, ::open, ::play)
                     Tab.Radio -> RadioTab(::open)
                     Tab.Search -> SearchTab(::open)
                     Tab.Settings -> SettingsTab()

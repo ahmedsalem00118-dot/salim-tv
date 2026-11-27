@@ -117,19 +117,6 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
                 }
             }
         }
-        if (resume.isNotEmpty()) {
-            item {
-                SectionTitle(tr("متابعة المشاهدة", "Continue watching"))
-                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    items(resume.toList(), key = { it.req.key }) { r ->
-                        val it = Item("resume", r.req.key, r.req.title, r.req.icon)
-                        PosterCard(it, "home-resume", progress = if (r.dur > 0) r.pos.toFloat() / r.dur else 0f) {
-                            onPlay(listOf(r.req.copy(startMs = r.pos)), 0)
-                        }
-                    }
-                }
-            }
-        }
         if (favs.isNotEmpty()) {
             item {
                 SectionTitle(tr("المفضلة", "Favorites"))
@@ -144,7 +131,7 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
 }
 
 @Composable
-fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) -> Unit) {
+fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit = { _, _ -> }) {
     val api = App.api ?: return
     Loaded(kind, { api.categories(kind) }) { cats ->
         if (cats.isEmpty()) {
@@ -157,7 +144,13 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
             Center { Text(tr("لا توجد تصنيفات", "No categories"), color = Color.White) }
             return@Loaded
         }
-        val selected = catSel[kind]?.takeIf { s -> visible.any { it.id == s } } ?: visible.first().id
+        val favList = App.favs.filter { it.kind == kind && !App.itemHidden(it) }
+        val prefix = when (kind) { "vod" -> "vod:"; "series" -> "ep:"; else -> "live:" }
+        val contList = if (kind == "live") emptyList() else App.resume.filter { it.req.key.startsWith(prefix) && !App.resumeHidden(it) }
+        val special = catSel[kind]?.takeIf { it == "__fav" || it == "__cont" }
+        val selected = special ?: catSel[kind]?.takeIf { s -> visible.any { it.id == s } }
+            ?: (if (favList.isNotEmpty()) "__fav" else if (contList.isNotEmpty()) "__cont" else visible.first().id)
+        val isSpecial = selected == "__fav" || selected == "__cont"
         var q by remember(kind) { mutableStateOf("") }
         Column(Modifier.fillMaxSize()) {
             SearchBox(q, { q = it }, tr("ابحث في هذا القسم", "Search this section"))
@@ -166,6 +159,12 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                 return@Column
             }
             LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    Chip("★ " + tr("المفضلة", "Favorites") + " (${favList.size})", selected == "__fav", "cat-$kind", "__fav", accent = Color(0xFFD98E0B)) { catSel[kind] = "__fav" }
+                }
+                if (kind != "live") item {
+                    Chip("▶ " + tr("متابعة المشاهدة", "Continue watching") + " (${contList.size})", selected == "__cont", "cat-$kind", "__cont", accent = Color(0xFF1D6FE0)) { catSel[kind] = "__cont" }
+                }
                 items(visible, key = { it.id }) { c ->
                     val lk = App.isLocked("cat:$kind:${c.id}")
                     Chip((if (lk) "🔒 " else "") + c.name, c.id == selected, "cat-$kind", c.id) { catSel[kind] = c.id }
@@ -175,7 +174,7 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                         App.arrange = ArrangeReq("cats:$kind", tr("ترتيب التصنيفات", "Reorder categories"), defaultCats.map { it.id to it.name })
                     }
                 }
-                if (!App.hiding) {
+                if (!App.hiding && !isSpecial) {
                     item {
                         val ck = "cat:$kind:$selected"
                         val lk = App.isLocked(ck)
@@ -185,6 +184,18 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                         ) { App.tryToggleLock(ck) }
                     }
                 }
+            }
+            if (selected == "__fav") {
+                if (favList.isEmpty()) Center { Text(tr("لا توجد مفضلة بعد. اضغط ☆ في صفحة العنصر", "No favorites yet. Tap ☆ on an item's page"), color = Color.White) }
+                else if (kind == "live") LiveList(favList, onOpen) else PosterGrid(favList, kind, onOpen)
+                return@Column
+            }
+            if (selected == "__cont") {
+                if (contList.isEmpty()) Center { Text(tr("لا شيء للمتابعة", "Nothing to continue"), color = Color.White) }
+                else PosterGrid(contList.map { Item("resume", it.req.key, it.req.title, it.req.icon) }, "cont-$kind") { it ->
+                    contList.firstOrNull { r -> r.req.key == it.id }?.let { r -> onPlay(listOf(r.req.copy(startMs = r.pos)), 0) }
+                }
+                return@Column
             }
             Loaded(kind + selected, { api.items(kind, selected) }) { list ->
                 val sorted = remember(list) { arabicFirst(list) { it.name } }
@@ -345,7 +356,7 @@ fun SettingsTab() {
         }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
-        Text("Salim TV 2.2", color = Color.DarkGray)
+        Text("Salim TV 2.3", color = Color.DarkGray)
     }
 }
 
