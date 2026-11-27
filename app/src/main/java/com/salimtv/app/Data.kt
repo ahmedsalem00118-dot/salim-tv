@@ -47,6 +47,8 @@ private fun JSONObject.s(k: String): String {
 
 private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
+data class AccountInfo(val status: String, val exp: Long?, val active: Int?, val max: Int?, val trial: Boolean)
+
 class Api(val server: String, val user: String, val pass: String) {
     private val http = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
@@ -71,6 +73,12 @@ class Api(val server: String, val user: String, val pass: String) {
         val exp = ui.s("exp_date").toLongOrNull()
         val expText = if (exp != null) java.text.SimpleDateFormat("yyyy-MM-dd").format(java.util.Date(exp * 1000)) else ""
         return expText
+    }
+
+    fun accountInfo(): AccountInfo {
+        val ui = JSONObject(get("")).optJSONObject("user_info") ?: throw java.io.IOException("Bad response")
+        val exp = ui.s("exp_date").toLongOrNull()?.takeIf { it > 0 }
+        return AccountInfo(ui.s("status"), exp, ui.s("active_cons").toIntOrNull(), ui.s("max_connections").toIntOrNull(), ui.s("is_trial") == "1")
     }
 
     private fun arr(text: String): JSONArray {

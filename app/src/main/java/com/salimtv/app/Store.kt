@@ -72,6 +72,7 @@ object App {
     lateinit var store: Store
     var api by mutableStateOf<Api?>(null)
     var accountInfo by mutableStateOf("")
+    var acct by mutableStateOf<AccountInfo?>(null)
     val lang = mutableStateOf("ar")
     val favs = mutableStateListOf<Item>()
     val resume = mutableStateListOf<Resume>()
@@ -174,7 +175,7 @@ object App {
         store.saveResume(resume)
     }
 
-    fun logout() { store.clearLogin(); api = null; accountInfo = "" }
+    fun logout() { store.clearLogin(); api = null; accountInfo = ""; acct = null }
     fun clearData() { favs.clear(); resume.clear(); store.clearUserData() }
 }
 

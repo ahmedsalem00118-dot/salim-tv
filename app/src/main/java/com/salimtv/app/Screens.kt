@@ -98,7 +98,12 @@ fun SectionTitle(t: String) {
 fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab: (Tab) -> Unit) {
     val resume = App.resume.filter { !App.resumeHidden(it) }
     val favs = App.favs.filter { !App.itemHidden(it) }
+    val homeApi = App.api
+    LaunchedEffect(homeApi) {
+        if (homeApi != null) runCatching { withContext(Dispatchers.IO) { homeApi.accountInfo() } }.onSuccess { App.acct = it }
+    }
     LazyColumn(Modifier.fillMaxSize()) {
+        item { SubscriptionCard() }
         item {
             val sections = App.applyOrder("tabs", listOf(Tab.Live, Tab.Movies, Tab.Series, Tab.Radio)) { it.name }
                 .filter { !App.secHidden(when (it) { Tab.Live -> "live"; Tab.Movies -> "vod"; Tab.Series -> "series"; else -> "radio" }) }
@@ -356,7 +361,7 @@ fun SettingsTab() {
         }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
-        Text("Salim TV 2.3", color = Color.DarkGray)
+        Text("Salim TV 2.4", color = Color.DarkGray)
     }
 }
 
@@ -583,5 +588,32 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
                 if (kind == "live") LiveList(shown, onOpen) else PosterGrid(shown, kind, onOpen)
             }
         }
+    }
+}
+
+
+@Composable
+fun SubscriptionCard() {
+    val a = App.acct ?: return
+    val nowMs = System.currentTimeMillis()
+    val days = a.exp?.let { Math.floorDiv(it * 1000 - nowMs, 86_400_000L) }
+    val expired = (a.exp != null && a.exp * 1000 < nowMs) || a.status.equals("expired", true)
+    val (col, text) = when {
+        expired -> NeonRed to tr("انتهى الاشتراك", "Subscription expired")
+        a.exp == null -> NeonGreen to tr("الاشتراك: بدون تاريخ انتهاء", "Subscription: no expiry date")
+        else -> {
+            val d = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(a.exp * 1000))
+            (if (days!! <= 7) Color(0xFFFFB020) else NeonGreen) to
+                tr("ينتهي: $d  ·  المتبقي: ${days} يوم", "Expires: $d  ·  ${days} days left")
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).background(CardBg, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("●", color = col, fontSize = 14.sp)
+        Text(text, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        if (a.status.isNotBlank()) Text(a.status, color = Color.Gray, fontSize = 13.sp)
+        if (a.max != null && a.max > 0) Text(tr("الاتصالات: ", "Connections: ") + (a.active ?: 0) + "/" + a.max, color = Color.Gray, fontSize = 13.sp)
     }
 }
