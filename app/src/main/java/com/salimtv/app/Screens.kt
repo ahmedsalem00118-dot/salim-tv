@@ -343,7 +343,7 @@ fun SettingsTab() {
         }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
-        Text("Salim TV 1.9", color = Color.DarkGray)
+        Text("Salim TV 2.0", color = Color.DarkGray)
     }
 }
 
@@ -459,16 +459,34 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
     var all by remember(ck) { mutableStateOf(sectionCache[ck]) }
     var err by remember(ck) { mutableStateOf<String?>(null) }
     var tries by remember(ck) { mutableIntStateOf(0) }
+    var progress by remember(ck) { mutableStateOf("") }
     LaunchedEffect(ck, tries) {
         if (all == null) {
             err = null
             val r = withContext(Dispatchers.IO) { runCatching { api.items(kind, null) } }
-            r.onSuccess { sectionCache[ck] = it; all = it }.onFailure { err = it.message ?: it.javaClass.simpleName }
-            if (all == null) {
-                // fall back to the open category only
-                val c = withContext(Dispatchers.IO) { runCatching { api.items(kind, selectedCat) } }
-                c.onSuccess { all = it }
+            var got: List<Item>? = r.getOrNull()?.takeIf { it.isNotEmpty() }
+            if (r.isFailure) err = r.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName }
+            if (got == null) {
+                // The server gave nothing for the whole section: load it category by category.
+                val cr = withContext(Dispatchers.IO) { runCatching { api.categories(kind) } }
+                val cats = cr.getOrNull().orEmpty()
+                val acc = ArrayList<Item>()
+                var done = 0
+                var fails = 0
+                for (chunk in cats.chunked(4)) {
+                    val parts = withContext(Dispatchers.IO) {
+                        kotlinx.coroutines.coroutineScope {
+                            chunk.map { c -> kotlinx.coroutines.async { runCatching { api.items(kind, c.id) } } }.map { it.await() }
+                        }
+                    }
+                    parts.forEach { pr -> pr.onSuccess { acc.addAll(it) }.onFailure { fails++ } }
+                    done += chunk.size
+                    progress = "$done/${cats.size}"
+                }
+                if (acc.isNotEmpty()) { got = acc.distinctBy { it.id }; err = null }
+                else if (err == null) err = if (cats.isEmpty()) "no categories" else "empty ($fails failed)"
             }
+            if (got != null) { sectionCache[ck] = got; all = got }
         }
     }
     val list = all
@@ -477,7 +495,7 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
             if (err != null) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(tr("تعذر تحميل القسم", "Could not load section") + " ($err)", color = Color.White)
                 Btn(tr("إعادة المحاولة", "Retry"), "sr-$kind", "retry") { tries++ }
-            } else Text(tr("جاري تحميل القسم للبحث...", "Loading section for search..."), color = Color.White)
+            } else Text(tr("جاري تحميل القسم للبحث...", "Loading section for search...") + " " + progress, color = Color.White)
         }
         return
     }
@@ -490,6 +508,6 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
                 .filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }.take(300)
         }
     }.filter { !App.itemHidden(it) }
-    if (found.isEmpty()) Center { Text(tr("لا توجد نتائج", "No results"), color = Color.White) }
+    if (found.isEmpty()) Center { Text(tr("لا توجد نتائج", "No results") + " (" + tr("تم البحث في ", "searched ") + list.size + tr(" عنصر", " items") + ")", color = Color.White) }
     else if (kind == "live") LiveList(found, onOpen) else PosterGrid(found, kind, onOpen)
 }
