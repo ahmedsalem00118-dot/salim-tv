@@ -45,7 +45,7 @@ fun LoginScreen() {
         Modifier.fillMaxSize().background(Bg).verticalScroll(rememberScrollState()).padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
-        Text("SALIM TV", color = Gold, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold)
+        NeonLogo(44.sp)
         Spacer(Modifier.height(20.dp))
         val w = Modifier.widthIn(max = 460.dp).fillMaxWidth()
         OutlinedTextField(server, { server = it }, w, singleLine = true,
@@ -98,8 +98,8 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
     val favs = App.favs.filter { !App.itemHidden(it) }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
-            val sections = App.applyOrder("tabs", listOf(Tab.Live, Tab.Movies, Tab.Series)) { it.name }
-                .filter { !App.secHidden(when (it) { Tab.Live -> "live"; Tab.Movies -> "vod"; else -> "series" }) }
+            val sections = App.applyOrder("tabs", listOf(Tab.Live, Tab.Movies, Tab.Series, Tab.Radio)) { it.name }
+                .filter { !App.secHidden(when (it) { Tab.Live -> "live"; Tab.Movies -> "vod"; Tab.Series -> "series"; else -> "radio" }) }
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 sections.forEachIndexed { i, t ->
                     when (t) {
@@ -107,6 +107,8 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
                             Color(0xFF1D6FE0), Color(0xFF0B2A66), "home-tiles", "live", autoFocus = i == 0, modifier = Modifier.weight(1f)) { onTab(Tab.Live) }
                         Tab.Movies -> MenuTile("🎬", tr("أفلام", "Movies"), tr("مكتبة الأفلام والسينما · VOD Cinema", "VOD Cinema · الأفلام"),
                             Color(0xFFD98E0B), Color(0xFF5A3A05), "home-tiles", "vod", autoFocus = i == 0, modifier = Modifier.weight(1f)) { onTab(Tab.Movies) }
+                        Tab.Radio -> MenuTile("📻", tr("راديو", "Radio & Quran"), tr("إذاعات القرآن والراديو المباشر · Live Radio", "Live Radio · إذاعات القرآن والراديو"),
+                            Color(0xFFC0392B), Color(0xFF5A1A14), "home-tiles", "radio", autoFocus = i == 0, modifier = Modifier.weight(1f)) { onTab(Tab.Radio) }
                         else -> MenuTile("🗂", tr("مسلسلات", "Series"), tr("المسلسلات والحلقات · TV Shows", "TV Shows · المسلسلات"),
                             Color(0xFF8B3FE0), Color(0xFF3B1A70), "home-tiles", "series", autoFocus = i == 0, modifier = Modifier.weight(1f)) { onTab(Tab.Series) }
                     }
@@ -250,6 +252,7 @@ fun LiveList(list: List<Item>, onOpen: (Item) -> Unit) {
 @Composable
 fun SearchTab(onOpen: (Item) -> Unit) {
     val api = App.api ?: return
+    val appCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
     var q by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Item>>(emptyList()) }
     var busy by remember { mutableStateOf(false) }
@@ -265,6 +268,8 @@ fun SearchTab(onOpen: (Item) -> Unit) {
                     val all = cache.getOrPut(k) { api.items(k, null) }
                     out.addAll(arabicFirst(all.filter { it.name.contains(q.trim(), ignoreCase = true) }) { it.name }.take(40))
                 }
+                val q2 = q.trim()
+                out.addAll(loadStations(appCtx).filter { it.ar.contains(q2, true) || it.en.contains(q2, true) }.map { it.toItem() })
                 out as List<Item>
             }.getOrDefault(emptyList())
         }
@@ -281,7 +286,7 @@ fun SearchTab(onOpen: (Item) -> Unit) {
             modifier = Modifier.fillMaxSize()
         ) {
             gridItems(results.filter { !App.itemHidden(it) }, key = { it.kind + it.id }) { it ->
-                val tag = when (it.kind) { "live" -> tr("مباشر", "Live"); "vod" -> tr("فيلم", "Movie"); else -> tr("مسلسل", "Series") }
+                val tag = when (it.kind) { "live" -> tr("مباشر", "Live"); "vod" -> tr("فيلم", "Movie"); "radio" -> tr("راديو", "Radio"); else -> tr("مسلسل", "Series") }
                 PosterCard(it.copy(name = "[$tag] ${it.name}"), "search") { onOpen(it) }
             }
         }
@@ -317,7 +322,7 @@ fun SettingsTab() {
             Btn(tr("🔒 التصنيفات المقفولة", "🔒 Locked categories"), "settings", "locked-cats") { App.openLockScreen() }
             Text(tr("إخفاء قسم كامل:", "Hide a whole section:"), color = Color.Gray)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf("live" to tr("مباشر", "Live"), "vod" to tr("أفلام", "Movies"), "series" to tr("مسلسلات", "Series")).forEach { (k, label) ->
+                listOf("live" to tr("مباشر", "Live"), "vod" to tr("أفلام", "Movies"), "series" to tr("مسلسلات", "Series"), "radio" to tr("راديو", "Radio")).forEach { (k, label) ->
                     val lk = App.isLocked("sec:$k")
                     Chip((if (lk) "🔒 " else "") + label, lk, "settings", "sec-$k") { App.tryToggleLock("sec:$k") }
                 }
@@ -332,7 +337,7 @@ fun SettingsTab() {
         }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
-        Text("Salim TV 1.5", color = Color.DarkGray)
+        Text("Salim TV 1.6", color = Color.DarkGray)
     }
 }
 

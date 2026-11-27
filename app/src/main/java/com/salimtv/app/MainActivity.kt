@@ -70,7 +70,7 @@ fun SalimApp() {
 
 enum class Tab(val ar: String, val en: String) {
     Home("الرئيسية", "Home"), Live("مباشر", "Live"), Movies("أفلام", "Movies"),
-    Series("مسلسلات", "Series"), Search("بحث", "Search"), Settings("الإعدادات", "Settings")
+    Series("مسلسلات", "Series"), Radio("راديو", "Radio"), Search("بحث", "Search"), Settings("الإعدادات", "Settings")
 }
 
 @Composable
@@ -80,7 +80,7 @@ fun Root() {
     val catSel = remember { mutableStateMapOf<String, String>() }
     val top = stack.lastOrNull()
     val tabs = (listOf(Tab.Home) + App.applyOrder("tabs", Tab.values().filter { it != Tab.Home }) { it.name }).filter { t ->
-        when (t) { Tab.Live -> !App.secHidden("live"); Tab.Movies -> !App.secHidden("vod"); Tab.Series -> !App.secHidden("series"); else -> true }
+        when (t) { Tab.Live -> !App.secHidden("live"); Tab.Movies -> !App.secHidden("vod"); Tab.Series -> !App.secHidden("series"); Tab.Radio -> !App.secHidden("radio"); else -> true }
     }
     LaunchedEffect(tabs.size, tab) { if (tab !in tabs) tab = Tab.Home }
 
@@ -91,7 +91,9 @@ fun Root() {
     fun play(queue: List<PlayReq>, index: Int) { stack.add(Screen.Play(queue, index)) }
     fun open(item: Item) {
         val api = App.api ?: return
-        if (item.kind == "live") {
+        if (item.kind == "radio") {
+            play(listOf(PlayReq(item.ext, item.name, "radio:${item.id}", true, null, audio = true)), 0)
+        } else if (item.kind == "live") {
             play(listOf(PlayReq(api.liveUrl(item.id), item.name, "live:${item.id}", true, item.icon, api.liveUrl(item.id, "ts"))), 0)
         } else stack.add(Screen.Detail(item))
     }
@@ -106,14 +108,8 @@ fun Root() {
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(Modifier.padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(34.dp).background(Brush.linearGradient(listOf(Color(0xFF7C3AED), Color(0xFF22D3EE))), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                        Text("▶", color = Color.White, fontSize = 14.sp)
-                    }
                     Column {
-                        Row {
-                            Text("SALIM", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                            Text(" TV", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                        }
+                        NeonLogo(24.sp)
                         Text("SMART TV EDITION", color = Color.Gray, fontSize = 9.sp)
                     }
                 }
@@ -132,6 +128,7 @@ fun Root() {
                     Tab.Live -> CatalogTab("live", catSel, ::open)
                     Tab.Movies -> CatalogTab("vod", catSel, ::open)
                     Tab.Series -> CatalogTab("series", catSel, ::open)
+                    Tab.Radio -> RadioTab(::open)
                     Tab.Search -> SearchTab(::open)
                     Tab.Settings -> SettingsTab()
                 }
@@ -145,6 +142,7 @@ fun tabAccent(t: Tab): Color = when (t) {
     Tab.Live -> Color(0xFF1D6FE0)
     Tab.Movies -> Color(0xFFD98E0B)
     Tab.Series -> Color(0xFF8B3FE0)
+    Tab.Radio -> Color(0xFFC0392B)
     Tab.Search -> Color(0xFF0EA5A5)
     Tab.Settings -> Color(0xFF5B6478)
 }

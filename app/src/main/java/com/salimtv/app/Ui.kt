@@ -128,7 +128,10 @@ fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress:
             .tvClick(screen, item.kind + item.id, autoFocus, RoundedCornerShape(16.dp), onClick = onClick)
             .background(CardBg)
     ) {
-        Poster(item.icon, Modifier.fillMaxWidth().aspectRatio(0.68f))
+        Box(Modifier.fillMaxWidth().aspectRatio(0.68f)) {
+            Poster(item.icon, Modifier.fillMaxSize())
+            if (item.kind == "radio") Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("📻", fontSize = 40.sp) }
+        }
         if (progress > 0f) {
             Box(Modifier.fillMaxWidth().height(4.dp).background(ChipBg)) {
                 Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(4.dp).background(Gold))
@@ -183,5 +186,35 @@ fun MenuTile(emoji: String, title: String, sub: String, accent: Color, dark: Col
         }
         Text(title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
         Text(sub, color = Color(0xCCFFFFFF), fontSize = 12.sp, maxLines = 1)
+    }
+}
+
+val NeonBlue = Color(0xFF2D9CFF)
+val NeonRed = Color(0xFFFF3B5C)
+val NeonGreen = Color(0xFF39FF88)
+
+/** "Salim TV" in glowing neon blue, red and green letters. */
+@Composable
+fun NeonLogo(size: androidx.compose.ui.unit.TextUnit = 22.sp, modifier: Modifier = Modifier) {
+    val cols = listOf(NeonBlue, NeonRed, NeonGreen)
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+    ) {
+        Row(modifier) {
+            var k = 0
+            "Salim TV".forEach { ch ->
+                if (ch == ' ') Spacer(Modifier.width((size.value * 0.35f).dp))
+                else {
+                    val c = cols[k % 3]; k++
+                    Text(
+                        ch.toString(),
+                        style = androidx.compose.ui.text.TextStyle(
+                            color = c, fontSize = size, fontWeight = FontWeight.ExtraBold,
+                            shadow = androidx.compose.ui.graphics.Shadow(c, androidx.compose.ui.geometry.Offset.Zero, 22f)
+                        )
+                    )
+                }
+            }
+        }
     }
 }

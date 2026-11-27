@@ -189,6 +189,10 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
                     }
                 }
             )
+            if (req.audio) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("📻", fontSize = 72.sp)
+                Text(req.title, color = Color.White, fontSize = 22.sp)
+            }
             // Mouse click or touch on the video toggles play/pause
             Box(Modifier.fillMaxSize().pointerInput(Unit) {
                 detectTapGestures(onTap = { toggle(); controls = true })

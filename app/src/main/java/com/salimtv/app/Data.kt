@@ -30,7 +30,8 @@ data class PlayReq(
     val live: Boolean,
     val icon: String?,
     val altUrl: String? = null,
-    val startMs: Long = 0
+    val startMs: Long = 0,
+    val audio: Boolean = false
 )
 
 data class Resume(val req: PlayReq, val pos: Long, val dur: Long)
