@@ -1,0 +1,254 @@
+package com.salimtv.app
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.delay
+
+private fun cycleAudio(p: ExoPlayer): String? {
+    val groups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO && it.isSupported }
+    if (groups.size < 2) return null
+    val cur = groups.indexOfFirst { it.isSelected }
+    val next = groups[(cur + 1) % groups.size]
+    p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+        .setOverrideForType(TrackSelectionOverride(next.mediaTrackGroup, 0)).build()
+    return next.mediaTrackGroup.getFormat(0).language ?: "#${(cur + 1) % groups.size + 1}"
+}
+
+private fun cycleSubs(p: ExoPlayer): String? {
+    val groups = p.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT && it.isSupported }
+    if (groups.isEmpty()) return null
+    val cur = groups.indexOfFirst { it.isSelected }
+    val b = p.trackSelectionParameters.buildUpon()
+    return if (cur + 1 < groups.size) {
+        val g = groups[cur + 1]
+        b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, 0))
+        p.trackSelectionParameters = b.build()
+        g.mediaTrackGroup.getFormat(0).language ?: "#${cur + 2}"
+    } else {
+        b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+        p.trackSelectionParameters = b.build()
+        null
+    }
+}
+
+@Composable
+fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    var idx by remember { mutableIntStateOf(start) }
+    val req = queue[idx]
+    var useAlt by remember(idx) { mutableStateOf(false) }
+    var error by remember(idx) { mutableStateOf<String?>(null) }
+    var controls by remember { mutableStateOf(false) }
+    var touch by remember { mutableIntStateOf(0) }
+    var playing by remember { mutableStateOf(true) }
+    var buffering by remember { mutableStateOf(true) }
+    var pos by remember { mutableLongStateOf(0L) }
+    var dur by remember { mutableLongStateOf(0L) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val idxS = rememberUpdatedState(idx)
+    val reqS = rememberUpdatedState(req)
+    val altS = rememberUpdatedState(useAlt)
+
+    val player = remember {
+        val http = DefaultHttpDataSource.Factory()
+            .setUserAgent(UA).setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15000).setReadTimeoutMs(20000)
+        ExoPlayer.Builder(ctx)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(ctx, http)))
+            .build()
+    }
+
+    DisposableEffect(player) {
+        val l = object : Player.Listener {
+            override fun onPlayerError(e: PlaybackException) {
+                val r = reqS.value
+                if (r.live && !altS.value && r.altUrl != null) useAlt = true
+                else error = e.errorCodeName
+            }
+            override fun onPlaybackStateChanged(s: Int) {
+                buffering = s == Player.STATE_BUFFERING
+                if (s == Player.STATE_ENDED) {
+                    App.saveProgress(reqS.value, 0, 0)
+                    if (idxS.value < queue.lastIndex) idx = idxS.value + 1 else onClose()
+                }
+            }
+            override fun onIsPlayingChanged(p: Boolean) { playing = p }
+        }
+        player.addListener(l)
+        onDispose {
+            val d = player.duration
+            App.saveProgress(reqS.value, player.currentPosition, if (d == C.TIME_UNSET) 0 else d)
+            player.removeListener(l)
+            player.release()
+        }
+    }
+
+    LaunchedEffect(idx, useAlt) {
+        val url = if (useAlt && req.altUrl != null) req.altUrl else req.url
+        error = null
+        player.setMediaItem(MediaItem.fromUri(url))
+        if (req.startMs > 0 && !req.live) player.seekTo(req.startMs)
+        player.prepare()
+        player.playWhenReady = true
+    }
+    LaunchedEffect(Unit) {
+        var tick = 0
+        while (true) {
+            pos = player.currentPosition
+            val d = player.duration
+            dur = if (d == C.TIME_UNSET || d < 0) 0 else d
+            tick++
+            if (tick % 20 == 0 && !reqS.value.live) App.saveProgress(reqS.value, pos, dur)
+            delay(500)
+        }
+    }
+    LaunchedEffect(controls, touch) { if (controls) { delay(6000); controls = false } }
+    LaunchedEffect(msg) { if (msg != null) { delay(2000); msg = null } }
+
+    val rootFocus = remember { FocusRequester() }
+    val playFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { delay(100); runCatching { rootFocus.requestFocus() } }
+    LaunchedEffect(controls) {
+        delay(80)
+        if (controls) runCatching { playFocus.requestFocus() } else runCatching { rootFocus.requestFocus() }
+    }
+
+    fun seekBy(ms: Long) {
+        if (req.live) return
+        val t = (player.currentPosition + ms).coerceAtLeast(0)
+        player.seekTo(if (dur > 0) t.coerceAtMost(dur) else t)
+        touch++
+        msg = (if (ms > 0) "+" else "-") + "10s"
+    }
+    fun toggle() { if (player.isPlaying) player.pause() else player.play(); touch++ }
+
+    BackHandler { if (controls) controls = false else onClose() }
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Box(
+            Modifier.fillMaxSize().background(Color.Black)
+                .focusRequester(rootFocus)
+                .onPreviewKeyEvent { e ->
+                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    when (e.key) {
+                        Key.MediaPlayPause -> { toggle(); true }
+                        Key.MediaFastForward -> { seekBy(10000); true }
+                        Key.MediaRewind -> { seekBy(-10000); true }
+                        Key.DirectionLeft -> if (!controls) { seekBy(-10000); true } else false
+                        Key.DirectionRight -> if (!controls) { seekBy(10000); true } else false
+                        Key.DirectionUp -> if (!controls) { controls = true; true } else false
+                        Key.DirectionDown -> if (controls) { controls = false; true } else true
+                        Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar ->
+                            if (!controls) { toggle(); controls = true; true } else false
+                        else -> false
+                    }
+                }
+                .focusable()
+        ) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize(),
+                factory = { c ->
+                    PlayerView(c).apply {
+                        useController = false
+                        this.player = player
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        keepScreenOn = true
+                        isFocusable = false
+                        isFocusableInTouchMode = false
+                    }
+                }
+            )
+            // Mouse click or touch on the video toggles play/pause
+            Box(Modifier.fillMaxSize().pointerInput(Unit) {
+                detectTapGestures(onTap = { toggle(); controls = true })
+            })
+            if (buffering && error == null) {
+                Text(tr("جاري التحميل...", "Loading..."), color = Color.White, modifier = Modifier.align(Alignment.Center))
+            }
+            error?.let { err ->
+                Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(tr("تعذر التشغيل", "Playback failed") + " ($err)", color = Color.White, fontSize = 18.sp)
+                    Btn(tr("إعادة المحاولة", "Retry"), "player-err", "retry", autoFocus = true) {
+                        error = null; player.prepare(); player.playWhenReady = true
+                    }
+                }
+            }
+            msg?.let {
+                Text(it, color = Color.White, fontSize = 22.sp,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 40.dp).background(Color(0xAA000000), RoundedCornerShape(8.dp)).padding(12.dp))
+            }
+            if (controls) {
+                Column(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xCC000000)).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(req.title, color = Color.White, fontSize = 18.sp, maxLines = 1)
+                    if (!req.live) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(fmtTime(pos), color = Color.White, fontSize = 13.sp)
+                            Box(
+                                Modifier.weight(1f).height(18.dp).pointerInput(dur) {
+                                    detectTapGestures { o ->
+                                        if (dur > 0) { player.seekTo((o.x / size.width * dur).toLong()); touch++ }
+                                    }
+                                }.background(Color(0x55FFFFFF), RoundedCornerShape(9.dp))
+                            ) {
+                                val f = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
+                                Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(Gold, RoundedCornerShape(9.dp)))
+                            }
+                            Text(fmtTime(dur), color = Color.White, fontSize = 13.sp)
+                        }
+                    } else Text("LIVE", color = Gold, fontSize = 14.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (queue.size > 1 && idx > 0) Btn("⏮", "player", "prev") { idx -= 1 }
+                        if (!req.live) Btn("-10s", "player", "back10") { seekBy(-10000) }
+                        Box(Modifier.focusRequester(playFocus)) {
+                            Btn(if (playing) "⏸" else "▶", "player", "pp") { toggle() }
+                        }
+                        if (!req.live) Btn("+10s", "player", "fwd10") { seekBy(10000) }
+                        if (queue.size > 1 && idx < queue.lastIndex) Btn("⏭", "player", "next") { idx += 1 }
+                        Btn(tr("صوت", "Audio"), "player", "audio") {
+                            msg = cycleAudio(player)?.let { tr("الصوت: ", "Audio: ") + it } ?: tr("لا يوجد صوت آخر", "No other audio")
+                        }
+                        Btn(tr("ترجمة", "Subs"), "player", "subs") {
+                            val r = cycleSubs(player)
+                            msg = if (r != null) tr("الترجمة: ", "Subtitles: ") + r else tr("الترجمة: إيقاف", "Subtitles: off")
+                        }
+                        Btn(tr("إغلاق", "Close"), "player", "close") { onClose() }
+                    }
+                }
+            }
+        }
+    }
+}

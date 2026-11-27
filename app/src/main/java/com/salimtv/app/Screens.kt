@@ -1,0 +1,349 @@
+package com.salimtv.app
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+
+@Composable
+fun LoginScreen() {
+    var server by remember { mutableStateOf(App.store.server) }
+    var user by remember { mutableStateOf(App.store.user) }
+    var pass by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    Column(
+        Modifier.fillMaxSize().background(Bg).verticalScroll(rememberScrollState()).padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+    ) {
+        Text("Salim TV", color = Gold, fontSize = 40.sp)
+        Spacer(Modifier.height(20.dp))
+        val w = Modifier.widthIn(max = 460.dp).fillMaxWidth()
+        OutlinedTextField(server, { server = it }, w, singleLine = true,
+            label = { Text(tr("رابط السيرفر", "Server URL")) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(user, { user = it }, w, singleLine = true, label = { Text(tr("اسم المستخدم", "Username")) })
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(pass, { pass = it }, w, singleLine = true, label = { Text(tr("كلمة المرور", "Password")) },
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
+        Spacer(Modifier.height(16.dp))
+        if (error.isNotEmpty()) {
+            Text(error, color = Color(0xFFFF8A80)); Spacer(Modifier.height(10.dp))
+        }
+        Btn(if (busy) tr("جاري الدخول...", "Signing in...") else tr("دخول", "Sign in"), "login", "go") {
+            if (busy) return@Btn
+            val s = normalizeServer(server)
+            if (s.isEmpty() || user.isBlank() || pass.isEmpty()) {
+                error = tr("املأ كل الحقول", "Fill all fields"); return@Btn
+            }
+            busy = true; error = ""
+            scope.launch {
+                val api = Api(s, user.trim(), pass)
+                val r = runCatching { withContext(Dispatchers.IO) { api.login() } }
+                busy = false
+                if (r.isSuccess) {
+                    App.store.server = s; App.store.user = user.trim(); App.store.pass = pass
+                    App.accountInfo = r.getOrDefault("")
+                    App.api = api
+                } else error = tr("فشل الدخول: ", "Sign-in failed: ") + (r.exceptionOrNull()?.message ?: "")
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip("العربية", App.lang.value == "ar", "login", "ar") { App.setLang("ar") }
+            Chip("English", App.lang.value == "en", "login", "en") { App.setLang("en") }
+        }
+    }
+}
+
+@Composable
+fun SectionTitle(t: String) {
+    Text(t, color = Color.White, fontSize = 20.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 6.dp))
+}
+
+@Composable
+fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit) {
+    val resume = App.resume
+    val favs = App.favs
+    if (resume.isEmpty() && favs.isEmpty()) {
+        Center {
+            Text(
+                tr("اختر مباشر أو أفلام أو مسلسلات من الأعلى. المفضلة وإكمال المشاهدة تظهر هنا.",
+                    "Pick Live, Movies or Series above. Favorites and Continue Watching show up here."),
+                color = Color.White, modifier = Modifier.padding(32.dp)
+            )
+        }
+        return
+    }
+    LazyColumn(Modifier.fillMaxSize()) {
+        if (resume.isNotEmpty()) {
+            item {
+                SectionTitle(tr("متابعة المشاهدة", "Continue watching"))
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(resume.toList(), key = { it.req.key }) { r ->
+                        val it = Item("resume", r.req.key, r.req.title, r.req.icon)
+                        PosterCard(it, "home-resume", progress = if (r.dur > 0) r.pos.toFloat() / r.dur else 0f) {
+                            onPlay(listOf(r.req.copy(startMs = r.pos)), 0)
+                        }
+                    }
+                }
+            }
+        }
+        if (favs.isNotEmpty()) {
+            item {
+                SectionTitle(tr("المفضلة", "Favorites"))
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(favs.toList(), key = { it.kind + it.id }) { f ->
+                        PosterCard(f, "home-fav") { onOpen(f) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) -> Unit) {
+    val api = App.api ?: return
+    Loaded(kind, { api.categories(kind) }) { cats ->
+        if (cats.isEmpty()) {
+            Center { Text(tr("لا توجد تصنيفات", "No categories"), color = Color.White) }
+            return@Loaded
+        }
+        val selected = catSel[kind] ?: cats.first().id
+        Column(Modifier.fillMaxSize()) {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(cats, key = { it.id }) { c ->
+                    Chip(c.name, c.id == selected, "cat-$kind", c.id) { catSel[kind] = c.id }
+                }
+            }
+            Loaded(kind + selected, { api.items(kind, selected) }) { list ->
+                if (list.isEmpty()) Center { Text(tr("فارغ", "Empty"), color = Color.White) }
+                else if (kind == "live") LiveList(list, onOpen) else PosterGrid(list, kind, onOpen)
+            }
+        }
+    }
+}
+
+@Composable
+fun PosterGrid(list: List<Item>, kind: String, onOpen: (Item) -> Unit) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(130.dp),
+        contentPadding = PaddingValues(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        gridItems(list, key = { it.id }) { it -> PosterCard(it, "grid-$kind") { onOpen(it) } }
+    }
+}
+
+@Composable
+fun LiveList(list: List<Item>, onOpen: (Item) -> Unit) {
+    val api = App.api ?: return
+    var shown by remember { mutableStateOf<Item?>(null) }
+    val epg by produceState<List<EpgItem>>(emptyList(), shown) {
+        val s = shown
+        value = emptyList()
+        if (s != null) {
+            delay(350)
+            value = withContext(Dispatchers.IO) { runCatching { api.epg(s.id) }.getOrDefault(emptyList()) }
+        }
+    }
+    val fmt = remember { SimpleDateFormat("HH:mm") }
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxWidth().background(CardBg).padding(horizontal = 16.dp, vertical = 8.dp).heightIn(min = 64.dp)) {
+            Text(shown?.name ?: tr("اختر قناة", "Pick a channel"), color = Gold, fontSize = 16.sp, maxLines = 1)
+            if (epg.isEmpty()) {
+                Text(tr("لا يوجد دليل برامج", "No program guide"), color = Color.Gray, fontSize = 13.sp)
+            } else {
+                epg.take(2).forEachIndexed { i, e ->
+                    val label = if (i == 0) tr("الآن", "Now") else tr("التالي", "Next")
+                    Text("$label  ${fmt.format(Date(e.start * 1000))}-${fmt.format(Date(e.end * 1000))}  ${e.title}",
+                        color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(list, key = { it.id }) { ch ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        Modifier.weight(1f)
+                            .tvClick("live-list", ch.id, onHighlight = { shown = ch }) { onOpen(ch) }
+                            .background(CardBg).padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Poster(ch.icon, Modifier.size(width = 64.dp, height = 40.dp))
+                        Text(ch.name, color = Color.White, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    val fav = App.isFav(ch)
+                    Box(
+                        Modifier.tvClick("live-list", "fav" + ch.id, shape = RoundedCornerShape(10.dp)) { App.toggleFav(ch) }
+                            .background(CardBg).padding(horizontal = 14.dp, vertical = 10.dp)
+                    ) { Text(if (fav) "★" else "☆", color = Gold, fontSize = 22.sp) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SearchTab(onOpen: (Item) -> Unit) {
+    val api = App.api ?: return
+    var q by remember { mutableStateOf("") }
+    var results by remember { mutableStateOf<List<Item>>(emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+    val cache = remember { HashMap<String, List<Item>>() }
+    LaunchedEffect(q) {
+        if (q.trim().length < 2) { results = emptyList(); return@LaunchedEffect }
+        delay(450)
+        busy = true
+        val found = withContext(Dispatchers.IO) {
+            runCatching {
+                val out = ArrayList<Item>()
+                for (k in listOf("live", "vod", "series")) {
+                    val all = cache.getOrPut(k) { api.items(k, null) }
+                    out.addAll(all.filter { it.name.contains(q.trim(), ignoreCase = true) }.take(40))
+                }
+                out as List<Item>
+            }.getOrDefault(emptyList())
+        }
+        results = found
+        busy = false
+    }
+    Column(Modifier.fillMaxSize()) {
+        OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth().padding(16.dp), singleLine = true,
+            label = { Text(tr("ابحث في القنوات والأفلام والمسلسلات", "Search channels, movies and series")) })
+        if (busy) Text(tr("جاري البحث...", "Searching..."), color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp))
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(130.dp), contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize()
+        ) {
+            gridItems(results, key = { it.kind + it.id }) { it ->
+                val tag = when (it.kind) { "live" -> tr("مباشر", "Live"); "vod" -> tr("فيلم", "Movie"); else -> tr("مسلسل", "Series") }
+                PosterCard(it.copy(name = "[$tag] ${it.name}"), "search") { onOpen(it) }
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingsTab() {
+    var confirm by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(tr("اللغة", "Language"), color = Color.White, fontSize = 18.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Chip("العربية", App.lang.value == "ar", "settings", "ar", autoFocus = true) { App.setLang("ar") }
+            Chip("English", App.lang.value == "en", "settings", "en") { App.setLang("en") }
+        }
+        val api = App.api
+        if (api != null) {
+            Text(tr("السيرفر: ", "Server: ") + api.server, color = Color.Gray)
+            Text(tr("المستخدم: ", "User: ") + api.user, color = Color.Gray)
+            if (App.accountInfo.isNotEmpty()) Text(tr("ينتهي الاشتراك: ", "Expires: ") + App.accountInfo, color = Color.Gray)
+        }
+        Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
+        Btn(tr("تسجيل الخروج وتغيير السيرفر", "Sign out / change server"), "settings", "logout") { App.logout() }
+        Text("Salim TV 1.0", color = Color.DarkGray)
+    }
+}
+
+@Composable
+fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) -> Unit) {
+    val api = App.api ?: return
+    val scr = "detail-${item.kind}-${item.id}"
+    var fav by remember { mutableStateOf(App.isFav(item)) }
+    Column(Modifier.fillMaxSize().background(Bg).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Btn(tr("رجوع", "Back"), scr, "back", onClick = onBack)
+            Btn(if (fav) tr("★ في المفضلة", "★ Favorite") else tr("☆ أضف للمفضلة", "☆ Add to favorites"), scr, "fav") {
+                App.toggleFav(item); fav = App.isFav(item)
+            }
+        }
+        if (item.kind == "vod") {
+            val info by produceState(VodInfo()) {
+                value = withContext(Dispatchers.IO) { runCatching { api.vodInfo(item.id) }.getOrDefault(VodInfo()) }
+            }
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                Poster(item.icon, Modifier.width(180.dp).aspectRatio(0.68f).clip(RoundedCornerShape(10.dp)))
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(item.name, color = Color.White, fontSize = 24.sp)
+                    if (info.meta.isNotBlank()) Text(info.meta, color = Color.Gray, fontSize = 14.sp)
+                    if (info.plot.isNotBlank()) Text(info.plot, color = Color.White, fontSize = 15.sp)
+                    Btn(tr("تشغيل", "Play"), scr, "play", autoFocus = true) {
+                        val ext = info.ext.ifBlank { item.ext.ifBlank { "mp4" } }
+                        onPlay(listOf(PlayReq(api.movieUrl(item.id, ext), item.name, "vod:${item.id}", false, item.icon)), 0)
+                    }
+                }
+            }
+        } else {
+            val det by produceState<SeriesDetail?>(null) {
+                value = withContext(Dispatchers.IO) { runCatching { api.seriesInfo(item.id) }.getOrNull() }
+            }
+            var season by remember { mutableStateOf<Int?>(null) }
+            val d = det
+            if (d == null) Center { Text(tr("جاري التحميل...", "Loading..."), color = Color.White) }
+            else {
+                val cur = season ?: d.seasons.keys.firstOrNull() ?: 1
+                val flat = d.seasons.toSortedMap().flatMap { it.value }
+                Text(item.name, color = Color.White, fontSize = 22.sp)
+                if (d.plot.isNotBlank()) Text(d.plot, color = Color.Gray, fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(d.seasons.keys.toList()) { s ->
+                        Chip(tr("الموسم $s", "Season $s"), s == cur, scr, "s$s") { season = s }
+                    }
+                }
+                val eps = d.seasons[cur].orEmpty()
+                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(eps, key = { it.id }) { e ->
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .tvClick(scr, "e${e.id}", autoFocus = e == eps.firstOrNull()) {
+                                    val reqs = flat.map { x ->
+                                        PlayReq(api.episodeUrl(x.id, x.ext), "${item.name} S${x.season}E${x.num}", "ep:${x.id}", false, item.icon)
+                                    }
+                                    onPlay(reqs, flat.indexOfFirst { it.id == e.id }.coerceAtLeast(0))
+                                }
+                                .background(CardBg).padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text("E${e.num}", color = Gold, fontSize = 16.sp)
+                            Text(e.title.ifBlank { tr("حلقة ", "Episode ") + e.num }, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
