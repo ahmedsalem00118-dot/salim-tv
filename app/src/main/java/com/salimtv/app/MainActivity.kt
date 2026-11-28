@@ -150,26 +150,7 @@ fun Root() {
         is Screen.Play -> PlayerScreen(top.queue, top.index) { stack.removeAt(stack.lastIndex) }
         is Screen.Detail -> DetailScreen(top.item, onBack = { stack.removeAt(stack.lastIndex) }, onPlay = ::play)
         null -> Column(Modifier.fillMaxSize().background(Bg)) {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(Modifier.padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column {
-                        NeonLogo(24.sp)
-                        Text("SMART TV EDITION", color = Color.Gray, fontSize = 9.sp)
-                    }
-                }
-                tabs.forEach { t ->
-                    Chip(tr(t.ar, t.en), t == tab, "tabs", t.name, autoFocus = t == Tab.Home, accent = tabAccent(t)) { tab = t }
-                }
-                if (App.pinSet) {
-                    Chip(if (App.unlocked) "🔓" else "🔒", App.unlocked, "tabs", "lock", accent = Color(0xFF5B6478)) {
-                        if (App.unlocked) App.lockNow() else App.pinFlow = PinFlow.Unlock
-                    }
-                }
-            }
+            if (tab == Tab.Home) WebHeader { tab = Tab.Search }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
                     Tab.Home -> HomeTab(::open, ::play) { tab = it }
@@ -181,6 +162,7 @@ fun Root() {
                     Tab.Settings -> SettingsTab()
                 }
             }
+            WebBottomBar(tabs, tab) { tab = it }
         }
     }
 }

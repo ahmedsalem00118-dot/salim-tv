@@ -103,23 +103,41 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
         if (homeApi != null) runCatching { withContext(Dispatchers.IO) { homeApi.accountInfo() } }.onSuccess { App.acct = it }
     }
     val cLive by rememberCounts("live"); val cVod by rememberCounts("vod"); val cSer by rememberCounts("series")
+    val radioCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val nRadio = remember { loadStations(radioCtx).size }
     fun cnt(m: Map<String, Int>, w: String) = m.values.sum().let { if (it > 0) fmtNum(it) + " " + w else "" }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
-            val sections = App.applyOrder("tabs", listOf(Tab.Live, Tab.Movies, Tab.Series, Tab.Radio)) { it.name }
-                .filter { !App.secHidden(when (it) { Tab.Live -> "live"; Tab.Movies -> "vod"; Tab.Series -> "series"; else -> "radio" }) }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                sections.forEachIndexed { i, t ->
-                    when (t) {
-                        Tab.Live -> MenuTile("📺", tr("مباشر", "Live TV"), tr("قنوات البث المباشر · Live Broadcasts", "Live Broadcasts · البث المباشر"),
-                            Color(0xFF1D6FE0), Color(0xFF0B2A66), "home-tiles", "live", autoFocus = i == 0, modifier = Modifier.weight(1f), count = cnt(cLive, tr("قناة", "ch"))) { onTab(Tab.Live) }
-                        Tab.Movies -> MenuTile("🎬", tr("أفلام", "Movies"), tr("مكتبة الأفلام والسينما · VOD Cinema", "VOD Cinema · الأفلام"),
-                            Color(0xFFD98E0B), Color(0xFF5A3A05), "home-tiles", "vod", autoFocus = i == 0, modifier = Modifier.weight(1f), count = cnt(cVod, tr("فيلم", "movies"))) { onTab(Tab.Movies) }
-                        Tab.Radio -> MenuTile("📻", tr("راديو", "Radio & Quran"), tr("إذاعات القرآن والراديو المباشر · Live Radio", "Live Radio · إذاعات القرآن والراديو"),
-                            Color(0xFFC0392B), Color(0xFF5A1A14), "home-tiles", "radio", autoFocus = i == 0, modifier = Modifier.weight(1f), count = "35 Stations") { onTab(Tab.Radio) }
-                        else -> MenuTile("🗂", tr("مسلسلات", "Series"), tr("المسلسلات والحلقات · TV Shows", "TV Shows · المسلسلات"),
-                            Color(0xFF8B3FE0), Color(0xFF3B1A70), "home-tiles", "series", autoFocus = i == 0, modifier = Modifier.weight(1f), count = cnt(cSer, tr("مسلسل", "series"))) { onTab(Tab.Series) }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val wide = maxWidth >= 640.dp
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (wide) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            RadioMiniCard(onPlay = onOpen, onOpenRadio = { onTab(Tab.Radio) }, modifier = Modifier.weight(1f))
+                            PrayerCard(Modifier.weight(1f))
+                        }
+                    } else {
+                        RadioMiniCard(onPlay = onOpen, onOpenRadio = { onTab(Tab.Radio) }, modifier = Modifier.fillMaxWidth())
+                        PrayerCard(Modifier.fillMaxWidth())
                     }
+                    val sections = App.applyOrder("tabs", listOf(Tab.Live, Tab.Movies, Tab.Series, Tab.Radio)) { it.name }
+                        .filter { !App.secHidden(when (it) { Tab.Live -> "live"; Tab.Movies -> "vod"; Tab.Series -> "series"; else -> "radio" }) }
+                    val tiles: List<@Composable (Modifier) -> Unit> = sections.mapIndexed { i, t ->
+                        { m: Modifier ->
+                            when (t) {
+                                Tab.Live -> MenuTile("📺", tr("مباشر", "Live TV"), tr("قنوات البث المباشر · Live Broadcasts", "Live Broadcasts · البث المباشر"),
+                                    Color(0xFF1D6FE0), Color(0xFF0B2A66), "home-tiles", "live", autoFocus = i == 0, modifier = m, count = cnt(cLive, tr("قناة", "ch"))) { onTab(Tab.Live) }
+                                Tab.Movies -> MenuTile("🎬", tr("أفلام", "Movies"), tr("مكتبة الأفلام والسينما · VOD Cinema", "VOD Cinema · الأفلام"),
+                                    Color(0xFFD98E0B), Color(0xFF5A3A05), "home-tiles", "vod", autoFocus = i == 0, modifier = m, count = cnt(cVod, tr("فيلم", "movies"))) { onTab(Tab.Movies) }
+                                Tab.Radio -> MenuTile("📻", tr("راديو", "Radio & Quran"), tr("إذاعات القرآن والراديو المباشر · Live Radio", "Live Radio · إذاعات القرآن والراديو"),
+                                    Color(0xFFC0392B), Color(0xFF5A1A14), "home-tiles", "radio", autoFocus = i == 0, modifier = m, count = "$nRadio Stations") { onTab(Tab.Radio) }
+                                else -> MenuTile("🗂", tr("مسلسلات", "Series"), tr("المسلسلات والحلقات · TV Shows", "TV Shows · المسلسلات"),
+                                    Color(0xFF8B3FE0), Color(0xFF3B1A70), "home-tiles", "series", autoFocus = i == 0, modifier = m, count = cnt(cSer, tr("مسلسل", "series"))) { onTab(Tab.Series) }
+                            }
+                        }
+                    }
+                    if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { tiles.forEach { it(Modifier.weight(1f)) } }
+                    else tiles.forEach { it(Modifier.fillMaxWidth()) }
                 }
             }
         }
@@ -456,7 +474,7 @@ fun SettingsTab() {
         Btn(tr("👥 إدارة الحسابات", "👥 Accounts"), "settings", "accounts") { App.showAccounts = true }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل خروج من هذا الحساب", "Sign out this account"), "settings", "logout") { App.logout() }
-        Text("Salim TV 2.6", color = Color.DarkGray)
+        Text("Salim TV 2.7", color = Color.DarkGray)
     }
 }
 
