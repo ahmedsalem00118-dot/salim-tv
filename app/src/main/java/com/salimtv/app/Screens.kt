@@ -122,9 +122,8 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
                     }
                     val sections = App.applyOrder("tabs", listOf(Tab.Live, Tab.Movies, Tab.Series, Tab.Radio)) { it.name }
                         .filter { !App.secHidden(when (it) { Tab.Live -> "live"; Tab.Movies -> "vod"; Tab.Series -> "series"; else -> "radio" }) }
-                    val tiles: List<@Composable (Modifier) -> Unit> = sections.mapIndexed { i, t ->
-                        { m: Modifier ->
-                            when (t) {
+                    @Composable fun tile(i: Int, t: Tab, m: Modifier) {
+                        when (t) {
                                 Tab.Live -> MenuTile("📺", tr("مباشر", "Live TV"), tr("قنوات البث المباشر · Live Broadcasts", "Live Broadcasts · البث المباشر"),
                                     Color(0xFF1D6FE0), Color(0xFF0B2A66), "home-tiles", "live", autoFocus = i == 0, modifier = m, count = cnt(cLive, tr("قناة", "ch"))) { onTab(Tab.Live) }
                                 Tab.Movies -> MenuTile("🎬", tr("أفلام", "Movies"), tr("مكتبة الأفلام والسينما · VOD Cinema", "VOD Cinema · الأفلام"),
@@ -134,10 +133,9 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
                                 else -> MenuTile("🗂", tr("مسلسلات", "Series"), tr("المسلسلات والحلقات · TV Shows", "TV Shows · المسلسلات"),
                                     Color(0xFF8B3FE0), Color(0xFF3B1A70), "home-tiles", "series", autoFocus = i == 0, modifier = m, count = cnt(cSer, tr("مسلسل", "series"))) { onTab(Tab.Series) }
                             }
-                        }
                     }
-                    if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { tiles.forEach { it(Modifier.weight(1f)) } }
-                    else tiles.forEach { it(Modifier.fillMaxWidth()) }
+                    if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { sections.forEachIndexed { i, t -> tile(i, t, Modifier.weight(1f)) } }
+                    else sections.forEachIndexed { i, t -> tile(i, t, Modifier.fillMaxWidth()) }
                 }
             }
         }
