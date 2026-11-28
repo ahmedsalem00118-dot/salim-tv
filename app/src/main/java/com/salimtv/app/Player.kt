@@ -127,7 +127,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
         }
         ContextCompat.registerReceiver(ctx, rcv, IntentFilter(MainActivity.PIP_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
         onDispose {
-            App.playerActive = false; App.playerPlaying = false; App.pipPause = null; App.inPip = false
+            findAct(ctx)?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; App.playerActive = false; App.playerPlaying = false; App.pipPause = null; App.inPip = false
             runCatching { ctx.unregisterReceiver(rcv) }
             val d = player.duration
             App.saveProgress(reqS.value, player.currentPosition, if (d == C.TIME_UNSET) 0 else d)
@@ -277,6 +277,12 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
                             msg = if (r != null) tr("الترجمة: ", "Subtitles: ") + r else tr("الترجمة: إيقاف", "Subtitles: off")
                         }
                         if (android.os.Build.VERSION.SDK_INT >= 26) Btn("PiP", "player", "pip") { findAct(ctx)?.enterPip() }
+                        Btn("⟳ " + tr("تدوير", "Rotate"), "player", "rotate") {
+                            findAct(ctx)?.let { a ->
+                                val land = a.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                                a.requestedOrientation = if (land) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                            }
+                        }
                         Btn(tr("إغلاق", "Close"), "player", "close") { onClose() }
                     }
                 }
