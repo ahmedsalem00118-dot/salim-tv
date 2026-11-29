@@ -31,7 +31,7 @@ private val http = OkHttpClient()
 private val RIYADH: TimeZone = TimeZone.getTimeZone("Asia/Riyadh")
 private fun prefs(ctx: Context) = ctx.getSharedPreferences("salimtv_web", Context.MODE_PRIVATE)
 private fun fetch(url: String): String? = runCatching {
-    http.newCall(Request.Builder().url(url).build()).execute().use { if (it.isSuccessful) it.body?.string() else null }
+    http.newCall(Request.Builder().url(url).header("User-Agent", "SalimTV/2.14").build()).execute().use { if (it.isSuccessful) it.body?.string() else null }
 }.getOrNull()
 
 private fun fmt(p: String, ms: Long): String {
@@ -74,20 +74,31 @@ object Loc {
         else -> 3
     }
 
+    /** geojs.io: lat, lon, tz, city, country code. */
+    private fun geojs(): Array<String>? = runCatching {
+        val j = JSONObject(fetch("https://get.geojs.io/v1/ip/geo.json") ?: return null)
+        arrayOf(j.getString("latitude"), j.getString("longitude"), j.optString("timezone"),
+            j.optString("city").ifBlank { j.optString("country") }, j.optString("country_code"))
+    }.getOrNull()?.takeIf { it[0].toDoubleOrNull() != null && it[1].toDoubleOrNull() != null }
+
+    /** ipapi.co fallback: same fields, different JSON shape. */
+    private fun ipapi(): Array<String>? = runCatching {
+        val j = JSONObject(fetch("https://ipapi.co/json/") ?: return null)
+        arrayOf(j.getDouble("latitude").toString(), j.getDouble("longitude").toString(), j.optString("timezone"),
+            j.optString("city").ifBlank { j.optString("country_name") }, j.optString("country_code"))
+    }.getOrNull()
+
     suspend fun get(ctx: Context): L = withContext(Dispatchers.IO) {
         val sp = prefs(ctx)
         if (System.currentTimeMillis() - sp.getLong("loc_ts", 0) > 24 * 3_600_000L) {
-            runCatching {
-                val j = JSONObject(fetch("https://get.geojs.io/v1/ip/geo.json") ?: return@runCatching)
+            val found = geojs() ?: ipapi()
+            if (found != null) {
                 sp.edit()
-                    .putString("loc_lat", j.getString("latitude"))
-                    .putString("loc_lon", j.getString("longitude"))
-                    .putString("loc_tz", j.optString("timezone"))
-                    .putString("loc_city", j.optString("city").ifBlank { j.optString("country") })
-                    .putInt("loc_method", methodFor(j.optString("country_code")))
-                    .putLong("loc_ts", System.currentTimeMillis())
-                    .apply()
-            }
+                    .putString("loc_lat", found[0]).putString("loc_lon", found[1])
+                    .putString("loc_tz", found[2]).putString("loc_city", found[3])
+                    .putInt("loc_method", methodFor(found[4]))
+                    .putLong("loc_ts", System.currentTimeMillis()).apply()
+            } else android.util.Log.w("SalimTV", "IP location lookup failed on both providers; using last known or Riyadh")
         }
         val lat = sp.getString("loc_lat", null)?.toDoubleOrNull()
         val lon = sp.getString("loc_lon", null)?.toDoubleOrNull()
