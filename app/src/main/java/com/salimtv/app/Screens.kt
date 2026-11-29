@@ -610,7 +610,6 @@ private fun writeIndex(ctx: android.content.Context, ck: String, items: List<Ite
 }
 
 @Composable
-@Composable
 fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) -> Unit) {
     val api = App.api ?: return
     val ctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
