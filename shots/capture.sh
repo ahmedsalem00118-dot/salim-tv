@@ -9,19 +9,6 @@ adb shell settings put global animator_duration_scale 0
 
 adb install -r app.apk
 
-cat > /tmp/prefs.xml <<'XML'
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <string name="server">http://10.0.2.2:8080</string>
-    <string name="user">demo</string>
-    <string name="pass">demo</string>
-</map>
-XML
-adb push /tmp/prefs.xml /data/local/tmp/prefs.xml
-adb shell 'run-as com.salimtv.app mkdir -p /data/data/com.salimtv.app/shared_prefs'
-adb shell 'run-as com.salimtv.app sh -c "cat /data/local/tmp/prefs.xml > /data/data/com.salimtv.app/shared_prefs/salimtv.xml"'
-adb shell 'run-as com.salimtv.app cat /data/data/com.salimtv.app/shared_prefs/salimtv.xml' || echo "PREFS_SEED_FAILED"
-
 shot() { adb exec-out screencap -p > "shots-out/$1.png" && echo "captured $1"; }
 
 tap_text() {
@@ -37,7 +24,21 @@ tap_text() {
 }
 
 adb shell am start -n com.salimtv.app/.MainActivity
-sleep 25
+sleep 20
+
+# Release APK is not debuggable, so log in through the UI against the local mock.
+login_field() {
+  tap_text "$1" || return 1
+  sleep 1
+  adb shell input text "$2"
+  sleep 1
+  adb shell input keyevent KEYCODE_BACK
+  sleep 1
+}
+login_field "رابط السيرفر" "http://10.0.2.2:8080"
+login_field "اسم المستخدم" "demo"
+login_field "كلمة المرور" "demo"
+tap_text "دخول" && sleep 25
 shot 01-home
 
 tap_text "مباشر" && sleep 10 && shot 02-live
