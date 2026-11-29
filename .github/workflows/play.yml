@@ -19,8 +19,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
+      - name: Restore upload key from secrets
+        run: echo "$UPLOAD_KS_B64" | base64 -d > "$RUNNER_TEMP/upload.p12"
+        env:
+          UPLOAD_KS_B64: ${{ secrets.UPLOAD_KS_B64 }}
       - name: Build release bundle (target SDK 35)
         run: gradle bundleRelease -Pplay --no-daemon --stacktrace
+        env:
+          UPLOAD_KS_PATH: ${{ runner.temp }}/upload.p12
+          UPLOAD_KS_PASS: ${{ secrets.UPLOAD_KS_PASS }}
       - name: Publish AAB
         env:
           GH_TOKEN: ${{ github.token }}

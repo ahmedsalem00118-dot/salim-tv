@@ -25,12 +25,16 @@ android {
         }
     }
 
+    // Play upload key: comes from CI secrets only (UPLOAD_KS_PATH / UPLOAD_KS_PASS). Never commit a keystore or a password.
     signingConfigs {
         create("upload") {
-            storeFile = rootProject.file("play/upload.keystore")
-            storePassword = "REMOVED"
-            keyAlias = "upload"
-            keyPassword = "REMOVED"
+            val ksPath = System.getenv("UPLOAD_KS_PATH")
+            if (ksPath != null) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("UPLOAD_KS_PASS")
+                keyAlias = "upload"
+                keyPassword = System.getenv("UPLOAD_KS_PASS")
+            }
         }
     }
 
