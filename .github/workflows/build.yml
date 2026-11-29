@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main, v2.9-broadcastpro, v2.11-aspect-autohide, sec-b-android]
+    branches: [main, release-2.12]
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,19 +21,29 @@ jobs:
           gradle-version: 8.7
       - name: Unit tests
         run: gradle testDebugUnitTest --no-daemon --stacktrace
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
-      - name: Upload branch APK artifact
-        if: github.ref != 'refs/heads/main'
+      - name: Restore sideload key from secrets
+        run: echo "$SIDELOAD_KS_B64" | base64 -d > "$RUNNER_TEMP/sideload.p12"
+        env:
+          SIDELOAD_KS_B64: ${{ secrets.SIDELOAD_KS_B64 }}
+      - name: Build sideload APK (signed with the sideload key from secrets)
+        run: gradle assembleSideload --no-daemon --stacktrace
+        env:
+          SIDELOAD_KS_PATH: ${{ runner.temp }}/sideload.p12
+          SIDELOAD_KS_PASS: ${{ secrets.SIDELOAD_KS_PASS }}
+      - name: Verify signer
+        run: |
+          cp app/build/outputs/apk/sideload/app-sideload.apk SalimTV.apk
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs SalimTV.apk | head -5
+          "$ANDROID_HOME"/build-tools/*/aapt dump badging SalimTV.apk | head -3
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SalimTV-v29-test
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: SalimTV-2.12
+          path: SalimTV.apk
       - name: Publish release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk SalimTV.apk
           gh release delete latest --cleanup-tag -y || true
-          gh release create latest SalimTV.apk --title "Salim TV (latest)" --notes "Build ${GITHUB_SHA::7}" --latest
+          gh release create latest SalimTV.apk --title "Salim TV (latest) 2.12" --notes "2.12 security release. Build ${GITHUB_SHA::7}. Signed with a new key: uninstall the old app once, then install this one." --latest
