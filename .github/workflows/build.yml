@@ -46,4 +46,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --cleanup-tag -y || true
-          gh release create latest SalimTV.apk --title "Salim TV (latest) 2.14" --notes "2.14: sidebar is really 32% of the screen now (a 2.13 bug made it ~12%), bigger 24sp category names, category search + reorder moved to the top strip next to the lens, and pressing the lens opens a full-screen search (Back or the X exits). Radio, prayer times and playback untouched. Build ${GITHUB_SHA::7}. Installs in place over 2.13.1." --latest
+          gh release create latest SalimTV.apk --title "Salim TV (latest) 2.14" --notes "2.14: sidebar is really 32% of the screen now (a 2.13 bug made it ~12%), bigger 24sp category names, category search + reorder moved to the top strip next to the lens, pressing the lens opens a full-screen search (Back or the X exits), the heavy all-items row is removed, and prayer times now follow the viewer''s internet location automatically (no permission needed; falls back to the last known city, then Riyadh). Radio and playback untouched. Build ${GITHUB_SHA::7}. Installs in place over 2.13.1." --latest

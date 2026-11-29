@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Capture real Salim TV 2.13 screens in the emulator against the local mock.
+# Capture real Salim TV 2.14 screens in the emulator against the local mock.
 set -u
 mkdir -p shots-out
 adb wait-for-device
@@ -59,8 +59,17 @@ sleep 3
 adb shell input keyevent KEYCODE_BACK
 sleep 3
 tap_text "أفلام" && sleep 12 && shot 05-movies
-# Crash repro: open the "الكل" row with a 16k-movie catalog, then check the app is alive
-tap_text "الكل" && sleep 25 && shot 05b-movies-all
+# Offline prayer-times check: airplane mode, restart, cached times must still render
+adb shell settings put global airplane_mode_on 1
+adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true
+sleep 3
+adb shell am force-stop com.salimtv.app
+adb shell am start -n com.salimtv.app/.MainActivity
+sleep 18
+shot 06-home-offline
+adb shell settings put global airplane_mode_on 0
+adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false
+sleep 5
 adb shell pidof com.salimtv.app > /tmp/pid.txt || true
 echo "APP_PID=$(cat /tmp/pid.txt)"
 adb logcat -d -t 4000 > shots-out/logcat.txt || true

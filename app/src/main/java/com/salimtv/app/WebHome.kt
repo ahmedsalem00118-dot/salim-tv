@@ -39,6 +39,11 @@ private fun fmt(p: String, ms: Long): String {
     return SimpleDateFormat(p, loc).apply { timeZone = RIYADH }.format(Date(ms))
 }
 
+private fun fmtTz(tz: TimeZone, ms: Long): String {
+    val loc = if (App.lang.value == "ar") Locale.forLanguageTag("ar-u-nu-latn") else Locale.US
+    return SimpleDateFormat("h:mm a", loc).apply { timeZone = tz }.format(Date(ms))
+}
+
 /** Riyadh weather from Open-Meteo, cached 30 minutes. */
 object Weather {
     suspend fun get(ctx: Context): Pair<Int, Int>? = withContext(Dispatchers.IO) {
@@ -56,44 +61,91 @@ object Weather {
     }
 }
 
-/** Prayer times (Umm al-Qura, Riyadh) from Aladhan: one request per day, cached. */
+/** Approximate location from the internet connection (geojs.io, one request per day at most, cached).
+ *  No location permission needed. Falls back to the last known location, then Riyadh. */
+object Loc {
+    data class L(val lat: Double, val lon: Double, val tz: String, val city: String, val method: Int)
+
+    /** Aladhan calculation method per country. */
+    private fun methodFor(cc: String) = when (cc.uppercase(Locale.US)) {
+        "SA", "BH" -> 4; "KW" -> 9; "QA" -> 10; "AE" -> 16; "EG" -> 5
+        "US", "CA" -> 2; "TR" -> 13; "TN" -> 18; "DZ" -> 19; "MA" -> 21
+        "SG" -> 11; "MY" -> 17; "ID" -> 20; "RU" -> 14; "FR" -> 12
+        else -> 3
+    }
+
+    suspend fun get(ctx: Context): L = withContext(Dispatchers.IO) {
+        val sp = prefs(ctx)
+        if (System.currentTimeMillis() - sp.getLong("loc_ts", 0) > 24 * 3_600_000L) {
+            runCatching {
+                val j = JSONObject(fetch("https://get.geojs.io/v1/ip/geo.json") ?: return@runCatching)
+                sp.edit()
+                    .putString("loc_lat", j.getString("latitude"))
+                    .putString("loc_lon", j.getString("longitude"))
+                    .putString("loc_tz", j.optString("timezone"))
+                    .putString("loc_city", j.optString("city").ifBlank { j.optString("country") })
+                    .putInt("loc_method", methodFor(j.optString("country_code")))
+                    .putLong("loc_ts", System.currentTimeMillis())
+                    .apply()
+            }
+        }
+        val lat = sp.getString("loc_lat", null)?.toDoubleOrNull()
+        val lon = sp.getString("loc_lon", null)?.toDoubleOrNull()
+        if (lat != null && lon != null) {
+            L(lat, lon, sp.getString("loc_tz", null)?.ifBlank { null } ?: "Asia/Riyadh",
+                sp.getString("loc_city", "") ?: "", sp.getInt("loc_method", 4))
+        } else L(24.7136, 46.6753, "Asia/Riyadh", "", 4)
+    }
+}
+
+/** Prayer times from Aladhan for the viewer's internet location: one request per day, cached. */
 object Prayer {
     val order = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
     fun nameOf(k: String) = when (k) {
         "Fajr" -> tr("الفجر", "Fajr"); "Dhuhr" -> tr("الظهر", "Dhuhr"); "Asr" -> tr("العصر", "Asr")
         "Maghrib" -> tr("المغرب", "Maghrib"); else -> tr("العشاء", "Isha")
     }
-    private fun dayStr(offset: Int): String =
-        SimpleDateFormat("dd-MM-yyyy", Locale.US).apply { timeZone = RIYADH }.format(Date(System.currentTimeMillis() + offset * 86_400_000L))
+    private fun dayStr(tz: TimeZone, offset: Int): String =
+        SimpleDateFormat("dd-MM-yyyy", Locale.US).apply { timeZone = tz }.format(Date(System.currentTimeMillis() + offset * 86_400_000L))
 
-    private fun timesFor(ctx: Context, day: String): Map<String, String>? {
+    private fun key(l: Loc.L, day: String) = "pt_" + "%.3f".format(Locale.US, l.lat) + "," + "%.3f".format(Locale.US, l.lon) + "_" + day
+
+    private fun timesFor(ctx: Context, l: Loc.L, day: String): Map<String, String>? {
         val sp = prefs(ctx)
-        var js = sp.getString("pt_$day", null)
+        var js = sp.getString(key(l, day), null)
         if (js == null) {
-            val body = fetch("https://api.aladhan.com/v1/timings/$day?latitude=24.7136&longitude=46.6753&method=4")
-            val t = runCatching { JSONObject(body ?: "").getJSONObject("data").getJSONObject("timings") }.getOrNull() ?: return null
+            val body = fetch("https://api.aladhan.com/v1/timings/$day?latitude=${l.lat}&longitude=${l.lon}&method=${l.method}")
+            val d = runCatching { JSONObject(body ?: "").getJSONObject("data") }.getOrNull() ?: return null
+            val t = d.getJSONObject("timings")
             val o = JSONObject(); order.forEach { o.put(it, t.getString(it).take(5)) }
+            o.put("_tz", d.getJSONObject("meta").optString("timezone").ifBlank { l.tz })
             js = o.toString()
-            sp.edit().apply { sp.all.keys.filter { it.startsWith("pt_") }.forEach { remove(it) } }.putString("pt_$day", js).apply()
+            sp.edit().apply { sp.all.keys.filter { it.startsWith("pt_") }.forEach { remove(it) } }.putString(key(l, day), js).apply()
         }
         val o = JSONObject(js)
-        return order.associateWith { o.getString(it) }
+        return order.associateWith { o.getString(it) } + ("_tz" to o.optString("_tz").ifBlank { l.tz })
     }
 
-    private fun epoch(day: String, hhmm: String): Long =
-        SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.US).apply { timeZone = RIYADH }.parse("$day $hhmm")!!.time
+    private fun epoch(day: String, hhmm: String, tz: TimeZone): Long =
+        SimpleDateFormat("dd-MM-yyyy HH:mm", Locale.US).apply { timeZone = tz }.parse("$day $hhmm")!!.time
 
-    /** Next prayer key and its time in epoch millis, or null when offline with nothing cached. */
-    suspend fun next(ctx: Context): Pair<String, Long>? = withContext(Dispatchers.IO) {
+    data class Next(val key: String, val at: Long, val tz: TimeZone, val city: String)
+
+    /** Next prayer, or null when offline with nothing cached. */
+    suspend fun next(ctx: Context): Next? = withContext(Dispatchers.IO) {
+        val l = Loc.get(ctx)
+        val ltz = TimeZone.getTimeZone(l.tz)
         val now = System.currentTimeMillis()
-        val d0 = dayStr(0)
-        val today = timesFor(ctx, d0)
+        val d0 = dayStr(ltz, 0)
+        val today = timesFor(ctx, l, d0)
         if (today != null) {
-            for (k in order) { val t = epoch(d0, today.getValue(k)); if (t > now) return@withContext k to t }
+            val tz = TimeZone.getTimeZone(today.getValue("_tz"))
+            for (k in order) { val t = epoch(d0, today.getValue(k), tz); if (t > now) return@withContext Next(k, t, tz, l.city) }
         }
-        val d1 = dayStr(1)
-        val tom = timesFor(ctx, d1) ?: return@withContext null
-        "Fajr" to epoch(d1, tom.getValue("Fajr"))
+        val d1 = dayStr(ltz, 1)
+        val tom = timesFor(ctx, l, d1) ?: return@withContext null
+        val tz = TimeZone.getTimeZone(tom.getValue("_tz"))
+        Next("Fajr", epoch(d1, tom.getValue("Fajr"), tz), tz, l.city)
     }
 }
 
@@ -151,11 +203,11 @@ fun WebHeader(onSearch: () -> Unit) {
 @Composable
 fun PrayerCard(modifier: Modifier = Modifier) {
     val ctx = LocalContext.current.applicationContext
-    val next by produceState<Pair<String, Long>?>(null) {
+    val next by produceState<Prayer.Next?>(null) {
         while (true) {
             val n = Prayer.next(ctx)
             value = n
-            delay(if (n == null) 60_000L else (n.second - System.currentTimeMillis()).coerceIn(1_000L, 3_600_000L) + 1_000L)
+            delay(if (n == null) 60_000L else (n.at - System.currentTimeMillis()).coerceIn(1_000L, 3_600_000L) + 1_000L)
         }
     }
     var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -168,15 +220,15 @@ fun PrayerCard(modifier: Modifier = Modifier) {
         Box(Modifier.size(44.dp).background(Color(0x332F6BFF), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Text("🕌", fontSize = 22.sp) }
         Column(Modifier.weight(1f)) {
             Text(tr("الصلاة القادمة", "Next prayer"), color = Color.Gray, fontSize = 11.sp)
-            Text(next?.let { Prayer.nameOf(it.first) } ?: "…", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-            Text(next?.let { fmt("h:mm a", it.second) } ?: "", color = Color.Gray, fontSize = 11.sp)
+            Text(next?.let { Prayer.nameOf(it.key) } ?: "…", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+            Text(next?.let { fmtTz(it.tz, it.at) } ?: "", color = Color.Gray, fontSize = 11.sp)
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(tr("المتبقي", "Remaining"), color = Color.Gray, fontSize = 11.sp)
-            val left = next?.let { ((it.second - tick) / 1000).coerceAtLeast(0) }
+            val left = next?.let { ((it.at - tick) / 1000).coerceAtLeast(0) }
             Text(if (left == null) "--:--:--" else "%02d:%02d:%02d".format(left / 3600, (left % 3600) / 60, left % 60),
                 color = Color.White, fontSize = 22.sp, fontFamily = Mono, fontWeight = FontWeight.Bold)
-            Text(tr("الرياض", "Riyadh"), color = Gold, fontSize = 10.sp)
+            Text(next?.city?.takeIf { it.isNotBlank() } ?: tr("الرياض", "Riyadh"), color = Gold, fontSize = 10.sp)
         }
     }
 }
