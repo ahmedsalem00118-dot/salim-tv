@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -242,7 +243,20 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
         val sideBg = CardBg
         Column(Modifier.fillMaxSize().background(Bg)) {
             // top bar
-            Row(Modifier.fillMaxWidth().height(52.dp).background(ChipBg).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(56.dp).background(ChipBg).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                // 2.14: section-category search + reorder live here, opposite the lens
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    androidx.compose.foundation.text.BasicTextField(
+                        catQ, { catQ = it }, singleLine = true,
+                        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Gold),
+                        modifier = Modifier.width(150.dp).background(Color(0xFF141C40), RoundedCornerShape(10.dp)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
+                        decorationBox = { inner -> Box { if (catQ.isEmpty()) Text("🔍 " + tr("بحث في الأقسام", "Search categories"), color = Color.Gray, fontSize = 12.sp); inner() } }
+                    )
+                    Text("↕", color = Color.White, fontSize = 16.sp, modifier = Modifier.tvClick("cat-top-$kind", "arrangebtn", shape = RoundedCornerShape(10.dp)) {
+                        App.arrange = ArrangeReq("cats:$kind", tr("ترتيب التصنيفات", "Reorder categories"), defaultCats.map { it.id to it.name })
+                    }.background(Color(0xFF141C40)).padding(horizontal = 10.dp, vertical = 8.dp))
+                }
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                     Text(selName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (selCount != null) Text(" ($selCount)", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -251,22 +265,15 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                     modifier = Modifier.tvClick("cat-top-$kind", "search", shape = RoundedCornerShape(50)) { showSearch = !showSearch; if (!showSearch) q = "" }.padding(10.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
-            if (showSearch) SearchBox(q, { q = it }, tr("ابحث في هذا القسم", "Search this section"))
-            Row(Modifier.fillMaxSize()) {
+            if (showSearch) {
+                BackHandler { showSearch = false; q = "" }
+                Column(Modifier.fillMaxSize()) {
+                    SearchBox(q, { q = it }, tr("ابحث في هذا القسم", "Search this section"))
+                    Box(Modifier.weight(1f)) { if (q.isNotBlank()) SectionResults(kind, q, selected, onOpen) }
+                }
+            } else Row(Modifier.fillMaxSize()) {
                 // sidebar
-                Column(Modifier.fillMaxHeight().widthIn(min = 140.dp, max = 320.dp).fillMaxWidth(0.36f).background(sideBg)) {
-                    Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.foundation.text.BasicTextField(
-                            catQ, { catQ = it }, singleLine = true,
-                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
-                            cursorBrush = androidx.compose.ui.graphics.SolidColor(Gold),
-                            modifier = Modifier.weight(1f).background(Color(0xFF141C40), RoundedCornerShape(10.dp)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
-                            decorationBox = { inner -> Box { if (catQ.isEmpty()) Text("🔍 " + tr("بحث في الأقسام", "Search categories"), color = Color.Gray, fontSize = 12.sp); inner() } }
-                        )
-                        Text("↕", color = Color.White, fontSize = 16.sp, modifier = Modifier.tvClick("cat-$kind", "arrangebtn", shape = RoundedCornerShape(10.dp)) {
-                            App.arrange = ArrangeReq("cats:$kind", tr("ترتيب التصنيفات", "Reorder categories"), defaultCats.map { it.id to it.name })
-                        }.background(Color(0xFF141C40)).padding(horizontal = 10.dp, vertical = 8.dp))
-                    }
+                Column(Modifier.fillMaxHeight().fillMaxWidth(0.32f).widthIn(min = 140.dp, max = 480.dp).background(sideBg)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).background(ChipBg, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(kindLabel, color = Color.Gray, fontSize = 11.sp)
@@ -296,7 +303,6 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                 Box(Modifier.fillMaxHeight().width(1.dp).background(Color(0x22FFFFFF)))
                 // content
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    if (q.isNotBlank()) { SectionResults(kind, q, selected, onOpen); return@Box }
                     if (selected == "__all") {
                         AllGrid(kind, visible.map { it.id }.toSet(), focusFirstSignal = gridFocusReq, onEdgeEscape = escapeToSidebar, onOpen = onOpen)
                         return@Box
@@ -334,8 +340,8 @@ fun SideRow(label: String, count: String, selected: Boolean, screen: String, key
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        MarqueeText(label, foc, color = if (selected) OrangeText else Color.White, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-        if (count.isNotEmpty()) Text(count, color = if (selected) OrangeText else Color(0xFFB8BCC8), fontSize = 12.sp, fontFamily = Mono, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+        MarqueeText(label, foc, color = if (selected) OrangeText else Color.White, fontSize = 24.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
+        if (count.isNotEmpty()) Text(count, color = if (selected) OrangeText else Color(0xFFB8BCC8), fontSize = 15.sp, fontFamily = Mono, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
     }
 }
 

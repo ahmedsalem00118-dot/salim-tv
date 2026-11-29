@@ -1,7 +1,7 @@
 name: shots
 on:
   push:
-    branches: [v2.13-lists-remote]
+    branches: [v2.14-ui]
 
 jobs:
   shots:
