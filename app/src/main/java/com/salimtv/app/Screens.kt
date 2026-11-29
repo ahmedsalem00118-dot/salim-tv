@@ -358,6 +358,8 @@ fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, focusFir
     }
     val gridScope = rememberCoroutineScope()
     val edgeKey = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
+    // some servers list the same item twice; duplicate keys would crash the grid
+    val uniq = remember(list) { if (list.size < 2) list else list.distinctBy { it.id } }
     LazyVerticalGrid(
         state = ScrollMem.grid("grid-$stateKey"),
         columns = GridCells.Adaptive(if (kind == "live") 110.dp else 120.dp),
@@ -378,7 +380,7 @@ fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, focusFir
             }
         )
     ) {
-        gridItems(list, key = { it.id }) { it -> PosterCard(it, "grid-$kind", width = 400, extFr = if (list.firstOrNull()?.id == it.id) firstFr else null) { onOpen(it) } }
+        gridItems(uniq, key = { it.id }) { it -> PosterCard(it, "grid-$kind", width = 400, extFr = if (uniq.firstOrNull()?.id == it.id) firstFr else null) { onOpen(it) } }
     }
 }
 
@@ -539,6 +541,8 @@ fun SearchTab(onOpen: (Item) -> Unit) {
 @Composable
 fun SettingsTab() {
     var confirm by remember { mutableStateOf(false) }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var crashLog by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(tr("اللغة", "Language"), color = Color.White, fontSize = 18.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -581,7 +585,16 @@ fun SettingsTab() {
         Btn(tr("👥 إدارة الحسابات", "👥 Accounts"), "settings", "accounts") { App.showAccounts = true }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل خروج من هذا الحساب", "Sign out this account"), "settings", "logout") { App.logout() }
-        Text("Salim TV 2.9", color = Color.DarkGray)
+        Text(tr("معلومات تقنية", "Diagnostics"), color = Color.White, fontSize = 18.sp)
+        Btn(tr("🐞 عرض آخر خطأ (لو التطبيق قفل)", "🐞 Show last crash"), "settings", "crashlog") { crashLog = readCrashLog(ctx) }
+        crashLog?.let { logText ->
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { crashLog = null },
+                confirmButton = { Btn(tr("إغلاق", "Close"), "settings", "crashlog-close") { crashLog = null } },
+                text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(logText, color = Color.White, fontSize = 12.sp, fontFamily = Mono) } }
+            )
+        }
+        Text("Salim TV 2.14", color = Color.DarkGray)
     }
 }
 
@@ -836,4 +849,10 @@ fun SubscriptionCard() {
         if (a.status.isNotBlank()) Text(a.status, color = Color.Gray, fontSize = 13.sp)
         if (a.max != null && a.max > 0) Text(tr("الاتصالات: ", "Connections: ") + (a.active ?: 0) + "/" + a.max, color = Color.Gray, fontSize = 13.sp)
     }
+}
+
+
+private fun readCrashLog(ctx: android.content.Context): String {
+    val f = java.io.File(ctx.filesDir, "last_crash.txt")
+    return if (f.exists()) f.readText() else tr("لا يوجد خطأ مسجل. آخر مرة التطبيق قفل فيها هيتسجل هنا.", "No crash recorded yet.")
 }

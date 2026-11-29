@@ -44,6 +44,15 @@ sealed class Screen {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { th, err ->
+            runCatching {
+                val ts = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+                val body = "Salim TV crash $ts\nthread: ${th.name}\n" + android.util.Log.getStackTraceString(err)
+                java.io.File(filesDir, "last_crash.txt").writeText(body.take(60000))
+            }
+            prev?.uncaughtException(th, err) ?: kotlin.system.exitProcess(2)
+        }
         App.init(this)
         setContent { SalimApp() }
     }
