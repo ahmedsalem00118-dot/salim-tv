@@ -97,7 +97,7 @@ object Prayer {
     }
 }
 
-val WebLogoBorder = Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFF22D3EE)))
+val WebLogoBorder = Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFF2F6BFF)))
 
 @Composable
 fun WebLogo() {
@@ -105,10 +105,10 @@ fun WebLogo() {
         Box(
             Modifier.size(40.dp).background(Color(0xFF10132B), RoundedCornerShape(12.dp)).border(2.dp, WebLogoBorder, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
-        ) { Text("▶", color = Color(0xFF22D3EE), fontSize = 16.sp, fontWeight = FontWeight.Black) }
+        ) { Text("▶", color = Color(0xFF2F6BFF), fontSize = 16.sp, fontWeight = FontWeight.Black) }
         Column {
             Row {
-                Text("SALIM", color = Color(0xFF22D3EE), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                Text("SALIM", color = Color(0xFF2F6BFF), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                 Text(" TV", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             }
             Text("SMART TV EDITION", color = Color(0xFF8B92A5), fontSize = 9.sp, letterSpacing = 1.sp)
@@ -119,7 +119,7 @@ fun WebLogo() {
 @Composable
 private fun Pill(content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.background(Color(0xFF0B1226), RoundedCornerShape(50)).border(1.dp, Color(0x3322D3EE), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 7.dp),
+        Modifier.background(Color(0xFF0B1226), RoundedCornerShape(50)).border(1.dp, Color(0x332F6BFF), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), content = content
     )
 }
@@ -162,10 +162,10 @@ fun PrayerCard(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { while (true) { delay(1000); tick = System.currentTimeMillis() } }
     val shape = RoundedCornerShape(20.dp)
     Row(
-        modifier.background(Color(0xFF14172A), shape).border(1.dp, Color(0x33FFFFFF), shape).padding(14.dp),
+        modifier.background(CardBg, shape).border(1.dp, Outline, shape).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(Modifier.size(44.dp).background(Color(0x3322D3EE), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Text("🕌", fontSize = 22.sp) }
+        Box(Modifier.size(44.dp).background(Color(0x332F6BFF), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Text("🕌", fontSize = 22.sp) }
         Column(Modifier.weight(1f)) {
             Text(tr("الصلاة القادمة", "Next prayer"), color = Color.Gray, fontSize = 11.sp)
             Text(next?.let { Prayer.nameOf(it.first) } ?: "…", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
@@ -190,7 +190,7 @@ fun RadioMiniCard(onPlay: (Item) -> Unit, onOpenRadio: () -> Unit, modifier: Mod
     val st = list[idx % list.size]
     val shape = RoundedCornerShape(20.dp)
     Row(
-        modifier.background(Color(0xFF14172A), shape).border(1.dp, Color(0x33FFFFFF), shape).padding(12.dp),
+        modifier.background(CardBg, shape).border(1.dp, Outline, shape).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(Modifier.size(44.dp).background(Color(0x33FF3B5C), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Text("📻", fontSize = 20.sp) }
@@ -210,14 +210,14 @@ fun RadioMiniCard(onPlay: (Item) -> Unit, onOpenRadio: () -> Unit, modifier: Mod
 
 @Composable
 fun WebBottomBar(tabs: List<Tab>, current: Tab, onTab: (Tab) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(Color(0xFF07080D)).border(1.dp, Color(0x22FFFFFF)).padding(horizontal = 6.dp, vertical = 6.dp)) {
+    Row(Modifier.fillMaxWidth().background(ChipBg).border(1.dp, Color(0x22FFFFFF)).padding(horizontal = 6.dp, vertical = 6.dp)) {
         tabs.forEach { t ->
             val sel = t == current
             val icon = when (t) { Tab.Home -> "🏠"; Tab.Live -> "📺"; Tab.Movies -> "🎬"; Tab.Series -> "🗂"; Tab.Radio -> "📻"; Tab.Search -> "🔍"; Tab.Settings -> "⚙️" }
             Column(
                 Modifier.weight(1f).padding(horizontal = 2.dp)
                     .tvClick("tabs", t.name, autoFocus = t == Tab.Home, shape = RoundedCornerShape(14.dp)) { onTab(t) }
-                    .background(if (sel) Color(0x3322D3EE) else Color.Transparent, RoundedCornerShape(14.dp)).padding(vertical = 6.dp),
+                    .background(if (sel) Color(0x332F6BFF) else Color.Transparent, RoundedCornerShape(14.dp)).padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(icon, fontSize = 18.sp)

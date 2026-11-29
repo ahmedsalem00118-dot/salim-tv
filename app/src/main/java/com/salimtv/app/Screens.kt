@@ -106,7 +106,7 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
     val radioCtx = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val nRadio = remember { loadStations(radioCtx).size }
     fun cnt(m: Map<String, Int>, w: String) = m.values.sum().let { if (it > 0) fmtNum(it) + " " + w else "" }
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), state = ScrollMem.list("home")) {
         item {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val wide = maxWidth >= 640.dp
@@ -143,7 +143,7 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(Modifier.weight(1f)) { SubscriptionCard() }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.tvClick("home-add", "add", shape = RoundedCornerShape(50)) { App.showAccounts = true }.padding(8.dp)) {
-                    Box(Modifier.size(48.dp).background(Color(0xFF141418), RoundedCornerShape(50)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(48.dp).background(Color(0xFF141C40), RoundedCornerShape(50)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
                         Text("+", color = Color.White, fontSize = 24.sp)
                     }
                     Text(tr("حسابات", "ADD"), color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -228,10 +228,10 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
         val selName = when (selected) { "__fav" -> tr("المفضلة", "Favorites"); "__cont" -> tr("متابعة المشاهدة", "Continue watching"); else -> visible.firstOrNull { it.id == selected }?.name ?: "" }
         val selCount = when (selected) { "__fav" -> favList.size; "__cont" -> contList.size; else -> counts[selected] }
         val kindLabel = when (kind) { "live" -> tr("قناة", "channels"); "vod" -> tr("فيلم", "movies"); else -> tr("مسلسل", "series") }
-        val sideBg = Color(0xFF07080D)
-        Column(Modifier.fillMaxSize().background(Color(0xFF050508))) {
+        val sideBg = CardBg
+        Column(Modifier.fillMaxSize().background(Bg)) {
             // top bar
-            Row(Modifier.fillMaxWidth().height(52.dp).background(Color(0xFF07080D)).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(52.dp).background(ChipBg).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                     Text(selName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (selCount != null) Text(" ($selCount)", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -249,21 +249,21 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                             catQ, { catQ = it }, singleLine = true,
                             textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(Gold),
-                            modifier = Modifier.weight(1f).background(Color(0xFF141418), RoundedCornerShape(10.dp)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
+                            modifier = Modifier.weight(1f).background(Color(0xFF141C40), RoundedCornerShape(10.dp)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
                             decorationBox = { inner -> Box { if (catQ.isEmpty()) Text("🔍 " + tr("بحث في الأقسام", "Search categories"), color = Color.Gray, fontSize = 12.sp); inner() } }
                         )
                         Text("↕", color = Color.White, fontSize = 16.sp, modifier = Modifier.tvClick("cat-$kind", "arrangebtn", shape = RoundedCornerShape(10.dp)) {
                             App.arrange = ArrangeReq("cats:$kind", tr("ترتيب التصنيفات", "Reorder categories"), defaultCats.map { it.id to it.name })
-                        }.background(Color(0xFF141418)).padding(horizontal = 10.dp, vertical = 8.dp))
+                        }.background(Color(0xFF141C40)).padding(horizontal = 10.dp, vertical = 8.dp))
                     }
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).background(Color(0xFF0E0F16), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).background(ChipBg, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(kindLabel, color = Color.Gray, fontSize = 11.sp)
                         Text(if (total > 0) fmtNum(total) else "…", color = Gold, fontSize = 12.sp, fontFamily = Mono, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(6.dp))
                     val shownCats = visible.filter { catQ.isBlank() || it.name.contains(catQ, true) }
-                    LazyColumn(Modifier.weight(1f)) {
+                    LazyColumn(Modifier.weight(1f), state = ScrollMem.list("side-$kind")) {
                         item { SideRow("★ " + tr("المفضلة", "Favorites"), favList.size.toString(), selected == "__fav", "cat-$kind", "__fav") { catSel[kind] = "__fav" } }
                         if (kind != "live") item { SideRow("▶ " + tr("متابعة المشاهدة", "Continue watching"), contList.size.toString(), selected == "__cont", "cat-$kind", "__cont") { catSel[kind] = "__cont" } }
                         items(shownCats, key = { it.id }) { c ->
@@ -287,12 +287,12 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                     if (q.isNotBlank()) { SectionResults(kind, q, selected, onOpen); return@Box }
                     if (selected == "__fav") {
                         if (favList.isEmpty()) Center { Text(tr("لا توجد مفضلة بعد. اضغط ☆ في صفحة العنصر", "No favorites yet. Tap ☆ on an item's page"), color = Color.White) }
-                        else PosterGrid(favList, kind, onOpen)
+                        else PosterGrid(favList, kind, kind + "-__fav", onOpen)
                         return@Box
                     }
                     if (selected == "__cont") {
                         if (contList.isEmpty()) Center { Text(tr("لا شيء للمتابعة", "Nothing to continue"), color = Color.White) }
-                        else PosterGrid(contList.map { Item("resume", it.req.key, it.req.title, it.req.icon) }, "cont-$kind") { it ->
+                        else PosterGrid(contList.map { Item("resume", it.req.key, it.req.title, it.req.icon) }, "cont-$kind", kind + "-__cont") { it ->
                             contList.firstOrNull { r -> r.req.key == it.id }?.let { r -> onPlay(listOf(r.req.copy(startMs = r.pos)), 0) }
                         }
                         return@Box
@@ -300,7 +300,7 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                     Loaded(kind + selected + api.user, { api.items(kind, selected) }) { list ->
                         val sorted = remember(list) { arabicFirst(list) { it.name } }
                         if (sorted.isEmpty()) Center { Text(tr("فارغ", "Empty"), color = Color.White) }
-                        else PosterGrid(sorted, kind, onOpen)
+                        else PosterGrid(sorted, kind, kind + "-" + selected, onOpen)
                     }
                 }
             }
@@ -311,19 +311,21 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
 @Composable
 fun SideRow(label: String, count: String, selected: Boolean, screen: String, key: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().tvClick(screen, key, shape = RoundedCornerShape(0.dp), onClick = onClick)
-            .background(if (selected) Color(0xFF2B6575) else Color.Transparent)
+        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp).clip(RoundedCornerShape(10.dp))
+            .tvClick(screen, key, shape = RoundedCornerShape(10.dp), onClick = onClick)
+            .background(if (selected) Orange else Color.Transparent)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(label, color = Color.White, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (count.isNotEmpty()) Text(count, color = Color(0xFFB8BCC8), fontSize = 11.sp, fontFamily = Mono)
+        Text(label, color = if (selected) OrangeText else Color.White, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (count.isNotEmpty()) Text(count, color = if (selected) OrangeText else Color(0xFFB8BCC8), fontSize = 11.sp, fontFamily = Mono, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
 @Composable
-fun PosterGrid(list: List<Item>, kind: String, onOpen: (Item) -> Unit) {
+fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, onOpen: (Item) -> Unit) {
     LazyVerticalGrid(
+        state = ScrollMem.grid("grid-$stateKey"),
         columns = GridCells.Adaptive(if (kind == "live") 110.dp else 120.dp),
         contentPadding = PaddingValues(12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -360,7 +362,7 @@ fun LiveList(list: List<Item>, onOpen: (Item) -> Unit) {
                 }
             }
         }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), state = ScrollMem.list("live-list"), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(list, key = { it.id }) { ch ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
@@ -415,6 +417,7 @@ fun SearchTab(onOpen: (Item) -> Unit) {
             label = { Text(tr("ابحث في القنوات والأفلام والمسلسلات", "Search channels, movies and series")) })
         if (busy) Text(tr("جاري البحث...", "Searching..."), color = Color.Gray, modifier = Modifier.padding(horizontal = 16.dp))
         LazyVerticalGrid(
+            state = ScrollMem.grid("search"),
             columns = GridCells.Adaptive(130.dp), contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize()
@@ -472,7 +475,7 @@ fun SettingsTab() {
         Btn(tr("👥 إدارة الحسابات", "👥 Accounts"), "settings", "accounts") { App.showAccounts = true }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل خروج من هذا الحساب", "Sign out this account"), "settings", "logout") { App.logout() }
-        Text("Salim TV 2.8", color = Color.DarkGray)
+        Text("Salim TV 2.9", color = Color.DarkGray)
     }
 }
 
@@ -522,7 +525,7 @@ fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) ->
                     }
                 }
                 val eps = d.seasons[cur].orEmpty()
-                LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyColumn(Modifier.fillMaxSize(), state = ScrollMem.list("detail-" + item.kind + item.id), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(eps, key = { it.id }) { e ->
                         Row(
                             Modifier.fillMaxWidth()
@@ -606,6 +609,7 @@ private fun writeIndex(ctx: android.content.Context, ck: String, items: List<Ite
     }
 }
 
+@Composable
 @Composable
 fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) -> Unit) {
     val api = App.api ?: return
@@ -696,7 +700,7 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
             else Column(Modifier.fillMaxSize()) {
                 if (found.size > limit) Btn(tr("عرض المزيد (${found.size - limit})", "Show more (${found.size - limit})"), "sr-$kind", "more") { limit += 100 }
                 val shown = found.take(limit)
-                PosterGrid(shown, kind, onOpen)
+                PosterGrid(shown, kind, "sr-$kind-" + q, onOpen)
             }
         }
     }

@@ -35,12 +35,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-val Gold = Color(0xFF22D3EE) // accent (cyan), same glow style as the Salim IPTV web app
-val Bg = Color(0xFF040615)
-val CardBg = Color(0xFF0E1528)
-val ChipBg = Color(0xFF11182C)
-val Outline = Color(0xFF1F2A44)
+val Gold = Color(0xFF2F6BFF) // accent blue (BroadcastPro look)
+val Orange = Color(0xFFFF9D1C) // selection / focus highlight (BroadcastPro look)
+val OrangeText = Color(0xFF1A1200) // dark text on the orange pill
+val Bg = Color(0xFF0B1230)
+val CardBg = Color(0xFF0F1738)
+val ChipBg = Color(0xFF0A0F26)
+val Outline = Color(0xFF1B2550)
 val Mono = androidx.compose.ui.text.font.FontFamily.Monospace
+
+/** Remembers list/grid scroll positions so Back returns to the same spot (list keeps its place). */
+object ScrollMem {
+    private val grids = HashMap<String, androidx.compose.foundation.lazy.grid.LazyGridState>()
+    private val lists = HashMap<String, androidx.compose.foundation.lazy.LazyListState>()
+    fun grid(k: String) = grids.getOrPut(k) { androidx.compose.foundation.lazy.grid.LazyGridState(0, 0) }
+    fun list(k: String) = lists.getOrPut(k) { androidx.compose.foundation.lazy.LazyListState(0, 0) }
+}
+
+/** Session cache for Loaded() so going Back shows the list instantly, without a spinner or refetch. */
+val loadCache = HashMap<String, Any?>()
 
 /** Remembers which item was focused last on each screen so Back returns to it. */
 object FocusMem {
@@ -81,7 +94,7 @@ fun Modifier.tvClick(
     LaunchedEffect(on) { if (on) onHighlight?.invoke() }
     return this
         .graphicsLayer { scaleX = scale; scaleY = scale }
-        .border(if (on) 3.dp else 1.dp, if (on) Gold else Outline, shape)
+        .border(if (on) 3.dp else 1.dp, if (on) Orange else Outline, shape)
         .clip(shape)
         .focusRequester(fr)
         .hoverable(src)
@@ -130,22 +143,22 @@ fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress:
     Column(
         (if (width >= 400) Modifier.fillMaxWidth() else Modifier.width(width.dp))
             .tvClick(screen, item.kind + item.id, autoFocus, shape, onClick = onClick)
-            .background(Color(0xFF131318))
+            .background(CardBg)
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(if (isLive) 1.1f else 0.72f).background(Color(0xFF0B0F1E))) {
+        Box(Modifier.fillMaxWidth().aspectRatio(if (isLive) 1.1f else 0.72f).background(ChipBg)) {
             if (!item.icon.isNullOrBlank()) {
                 AsyncImage(model = item.icon, contentDescription = null, contentScale = if (isLive) ContentScale.Fit else ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().padding(if (isLive) 14.dp else 0.dp))
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(44.dp).background(Color(0xFF1B2236), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(44.dp).background(Color(0xFF141C40), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
                         Text(when (item.kind) { "live" -> "📺"; "series" -> "🗂"; "radio" -> "📻"; else -> "🎬" }, fontSize = 20.sp)
                     }
                 }
             }
             if (rating != null) {
                 Text("★ " + (if (rating > 10) 10 else Math.round(rating)).toString() + "/10", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(Color(0xFF3498DB), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
+                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(Gold, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
         if (progress > 0f) {
@@ -168,9 +181,14 @@ fun Center(content: @Composable BoxScope.() -> Unit) {
 
 @Composable
 fun <T> Loaded(key: Any?, block: suspend () -> T, content: @Composable (T) -> Unit) {
-    val st by produceState<Result<T>?>(null, key) {
-        value = null
+    val ck = key.toString()
+    @Suppress("UNCHECKED_CAST")
+    val cached = loadCache[ck] as? T
+    val st by produceState<Result<T>?>(cached?.let { Result.success(it) }, key) {
+        val c = loadCache[ck] as? T
+        if (c != null) { value = Result.success(c); return@produceState }
         value = runCatching { withContext(Dispatchers.IO) { block() } }
+        value?.onSuccess { loadCache[ck] = it }
     }
     val r = st
     when {

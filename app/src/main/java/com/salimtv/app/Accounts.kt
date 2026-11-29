@@ -50,7 +50,7 @@ fun AccountsOverlay() {
     ) {
         Column(
             Modifier.widthIn(max = 560.dp).fillMaxWidth(0.94f).heightIn(max = 640.dp)
-                .background(Color(0xFF0B0C12), RoundedCornerShape(24.dp))
+                .background(CardBg, RoundedCornerShape(24.dp))
                 .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(24.dp))
                 .pointerInput(Unit) { detectTapGestures { } }
                 .verticalScroll(rememberScrollState()).padding(20.dp),
@@ -69,7 +69,7 @@ fun AccountsOverlay() {
             App.accounts.toList().forEach { a ->
                 val on = a.id == App.activeId
                 Row(
-                    Modifier.fillMaxWidth().background(if (on) Color(0xFF12313A) else Color(0xFF141418), RoundedCornerShape(14.dp))
+                    Modifier.fillMaxWidth().background(if (on) Color(0xFF14204A) else ChipBg, RoundedCornerShape(14.dp))
                         .border(1.dp, if (on) Gold else Color(0x22FFFFFF), RoundedCornerShape(14.dp)),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

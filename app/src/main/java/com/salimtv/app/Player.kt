@@ -39,7 +39,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private fun findAct(c: Context): MainActivity? { var x = c; while (x is ContextWrapper) { if (x is MainActivity) return x; x = x.baseContext }; return null }
 
@@ -84,9 +86,42 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
     var pos by remember { mutableLongStateOf(0L) }
     var dur by remember { mutableLongStateOf(0L) }
     var msg by remember { mutableStateOf<String?>(null) }
+    var reconnectMsg by remember { mutableStateOf<String?>(null) }
+    var reconnectTry by remember { mutableIntStateOf(0) }
+    val reconnectJob = remember { arrayOf<Job?>(null) }
+    val stableJob = remember { arrayOf<Job?>(null) }
+    val scope = rememberCoroutineScope()
     val idxS = rememberUpdatedState(idx)
     val reqS = rememberUpdatedState(req)
     val altS = rememberUpdatedState(useAlt)
+
+    // Live auto-reconnect: when a live stream ends or fails by itself, restart the same
+    // channel automatically, up to 3 tries, with a reconnecting message. Live only:
+    // movies, series and episode advance are untouched.
+    fun startReconnect() {
+        if (!reqS.value.live) return
+        if (reconnectTry >= 3) {
+            reconnectJob[0]?.cancel()
+            reconnectMsg = tr("تعذر إعادة الاتصال تلقائياً، اضغط على القناة مرة أخرى", "Could not reconnect, tap the channel again")
+            reconnectJob[0] = scope.launch { delay(7000); reconnectMsg = null; error = "reconnect" }
+            return
+        }
+        if (reconnectJob[0]?.isActive == true) return
+        reconnectTry += 1
+        val n = reconnectTry
+        reconnectMsg = tr("جاري إعادة الاتصال", "Reconnecting") + "... ($n/3)"
+        reconnectJob[0] = scope.launch {
+            delay(longArrayOf(1000L, 3000L, 6000L)[(n - 1).coerceIn(0, 2)])
+            error = null
+            val r = reqS.value
+            val url = if (altS.value && r.altUrl != null) r.altUrl else r.url
+            player.setMediaItem(MediaItem.fromUri(url))
+            player.prepare()
+            player.playWhenReady = true
+            delay(25000)
+            if (!player.isPlaying && reqS.value.live) { reconnectJob[0] = null; startReconnect() }
+        }
+    }
 
     val player = remember {
         val http = DefaultHttpDataSource.Factory()
@@ -102,16 +137,27 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
             override fun onPlayerError(e: PlaybackException) {
                 val r = reqS.value
                 if (r.live && !altS.value && r.altUrl != null) useAlt = true
+                else if (r.live) startReconnect()
                 else error = e.errorCodeName
             }
             override fun onPlaybackStateChanged(s: Int) {
                 buffering = s == Player.STATE_BUFFERING
                 if (s == Player.STATE_ENDED) {
-                    App.saveProgress(reqS.value, 0, 0)
-                    if (idxS.value < queue.lastIndex) idx = idxS.value + 1 else onClose()
+                    if (reqS.value.live) startReconnect()
+                    else {
+                        App.saveProgress(reqS.value, 0, 0)
+                        if (idxS.value < queue.lastIndex) idx = idxS.value + 1 else onClose()
+                    }
                 }
             }
-            override fun onIsPlayingChanged(p: Boolean) { playing = p; App.playerPlaying = p; findAct(ctx)?.updatePip() }
+            override fun onIsPlayingChanged(p: Boolean) {
+                playing = p; App.playerPlaying = p; findAct(ctx)?.updatePip()
+                if (p && reqS.value.live) {
+                    reconnectMsg = null
+                    stableJob[0]?.cancel()
+                    stableJob[0] = scope.launch { delay(30000); reconnectTry = 0 }
+                }
+            }
         }
         player.addListener(l)
         App.playerActive = true
@@ -127,6 +173,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
         }
         ContextCompat.registerReceiver(ctx, rcv, IntentFilter(MainActivity.PIP_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
         onDispose {
+            reconnectJob[0]?.cancel(); stableJob[0]?.cancel()
             findAct(ctx)?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; App.playerActive = false; App.playerPlaying = false; App.pipPause = null; App.inPip = false
             runCatching { ctx.unregisterReceiver(rcv) }
             val d = player.duration
@@ -137,6 +184,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
     }
 
     LaunchedEffect(idx, useAlt) {
+        if (idx != start) { reconnectJob[0]?.cancel(); reconnectMsg = null; reconnectTry = 0 }
         val url = if (useAlt && req.altUrl != null) req.altUrl else req.url
         error = null
         player.setMediaItem(MediaItem.fromUri(url))
@@ -231,12 +279,16 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(tr("تعذر التشغيل", "Playback failed") + " ($err)", color = Color.White, fontSize = 18.sp)
                     Btn(tr("إعادة المحاولة", "Retry"), "player-err", "retry", autoFocus = true) {
-                        error = null; player.prepare(); player.playWhenReady = true
+                        error = null; reconnectMsg = null; reconnectTry = 0; player.prepare(); player.playWhenReady = true
                     }
                 }
             }
             msg?.let {
                 Text(it, color = Color.White, fontSize = 22.sp,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 40.dp).background(Color(0xAA000000), RoundedCornerShape(8.dp)).padding(12.dp))
+            }
+            reconnectMsg?.let {
+                Text(it, color = Color.White, fontSize = 20.sp,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 40.dp).background(Color(0xAA000000), RoundedCornerShape(8.dp)).padding(12.dp))
             }
             androidx.compose.animation.AnimatedVisibility(controls && !App.inPip, Modifier.align(Alignment.BottomCenter), enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))) {

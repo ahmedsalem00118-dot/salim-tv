@@ -168,7 +168,7 @@ fun Root() {
 }
 
 fun tabAccent(t: Tab): Color = when (t) {
-    Tab.Home -> Color(0xFF22D3EE)
+    Tab.Home -> Color(0xFF2F6BFF)
     Tab.Live -> Color(0xFF1D6FE0)
     Tab.Movies -> Color(0xFFD98E0B)
     Tab.Series -> Color(0xFF8B3FE0)
