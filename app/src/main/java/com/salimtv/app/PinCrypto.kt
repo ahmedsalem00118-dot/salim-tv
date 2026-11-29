@@ -21,14 +21,15 @@ object PinCrypto {
 
     fun isLegacy(stored: String) = stored.isNotEmpty() && !stored.startsWith("v2:")
 
-    fun verify(pin: String, stored: String): Boolean = try {
-        val p = stored.split(":")
-        val (salt, want, algo, iter) = when {
-            p.size == 3 && p[0] == "v2" -> listOf(p[1], p[2], "PBKDF2WithHmacSHA256", V2_ITER)
-            p.size == 2 -> listOf(p[0], p[1], "PBKDF2WithHmacSHA1", LEGACY_ITER)
-            else -> return false
-        }
-        val got = hex(pbkdf(pin, unhex(salt as String), algo as String, iter as Int))
-        java.security.MessageDigest.isEqual(got.toByteArray(), (want as String).toByteArray())
-    } catch (e: Exception) { false }
+    fun verify(pin: String, stored: String): Boolean {
+        return try {
+            val p = stored.split(":")
+            val salt: String; val want: String; val algo: String; val iter: Int
+            if (p.size == 3 && p[0] == "v2") { salt = p[1]; want = p[2]; algo = "PBKDF2WithHmacSHA256"; iter = V2_ITER }
+            else if (p.size == 2) { salt = p[0]; want = p[1]; algo = "PBKDF2WithHmacSHA1"; iter = LEGACY_ITER }
+            else return false
+            val got = hex(pbkdf(pin, unhex(salt), algo, iter))
+            java.security.MessageDigest.isEqual(got.toByteArray(), want.toByteArray())
+        } catch (e: Exception) { false }
+    }
 }
