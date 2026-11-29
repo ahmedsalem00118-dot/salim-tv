@@ -53,6 +53,11 @@ adb shell input keyevent KEYCODE_DPAD_CENTER
 sleep 4
 shot 04-live-ok-jumps-to-grid
 
+# exit the player if the D-pad demo opened it
+adb shell input keyevent KEYCODE_BACK
+sleep 3
+adb shell input keyevent KEYCODE_BACK
+sleep 3
 tap_text "أفلام" && sleep 12 && shot 05-movies
 # Crash repro: open the "الكل" row with a 16k-movie catalog, then check the app is alive
 tap_text "الكل" && sleep 25 && shot 05b-movies-all
