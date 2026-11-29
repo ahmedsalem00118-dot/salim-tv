@@ -18,6 +18,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
@@ -218,15 +226,18 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
         val favList = App.favs.filter { it.kind == kind && !App.itemHidden(it) }
         val prefix = when (kind) { "vod" -> "vod:"; "series" -> "ep:"; else -> "live:" }
         val contList = if (kind == "live") emptyList() else App.resume.filter { it.req.key.startsWith(prefix) && !App.resumeHidden(it) }
-        val special = catSel[kind]?.takeIf { it == "__fav" || it == "__cont" }
+        val special = catSel[kind]?.takeIf { it == "__fav" || it == "__cont" || it == "__all" }
         val selected = special ?: catSel[kind]?.takeIf { s -> visible.any { it.id == s } }
             ?: (if (favList.isNotEmpty()) "__fav" else if (contList.isNotEmpty()) "__cont" else visible.first().id)
-        val isSpecial = selected == "__fav" || selected == "__cont"
+        val isSpecial = selected == "__fav" || selected == "__cont" || selected == "__all"
         var q by remember(kind) { mutableStateOf("") }
         var showSearch by remember(kind) { mutableStateOf(false) }
+        var gridFocusReq by remember(kind) { mutableStateOf(0) }
+        val selRowFr = remember { FocusRequester() }
+        val escapeToSidebar: () -> Unit = { runCatching { selRowFr.requestFocus() } }
         val total = counts.values.sum()
-        val selName = when (selected) { "__fav" -> tr("المفضلة", "Favorites"); "__cont" -> tr("متابعة المشاهدة", "Continue watching"); else -> visible.firstOrNull { it.id == selected }?.name ?: "" }
-        val selCount = when (selected) { "__fav" -> favList.size; "__cont" -> contList.size; else -> counts[selected] }
+        val selName = when (selected) { "__fav" -> tr("المفضلة", "Favorites"); "__cont" -> tr("متابعة المشاهدة", "Continue watching"); "__all" -> tr("الكل", "All"); else -> visible.firstOrNull { it.id == selected }?.name ?: "" }
+        val selCount = when (selected) { "__fav" -> favList.size; "__cont" -> contList.size; "__all" -> counts.values.sum().takeIf { it > 0 }; else -> counts[selected] }
         val kindLabel = when (kind) { "live" -> tr("قناة", "channels"); "vod" -> tr("فيلم", "movies"); else -> tr("مسلسل", "series") }
         val sideBg = CardBg
         Column(Modifier.fillMaxSize().background(Bg)) {
@@ -243,7 +254,7 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
             if (showSearch) SearchBox(q, { q = it }, tr("ابحث في هذا القسم", "Search this section"))
             Row(Modifier.fillMaxSize()) {
                 // sidebar
-                Column(Modifier.fillMaxHeight().widthIn(min = 120.dp, max = 260.dp).fillMaxWidth(0.32f).background(sideBg)) {
+                Column(Modifier.fillMaxHeight().widthIn(min = 140.dp, max = 320.dp).fillMaxWidth(0.36f).background(sideBg)) {
                     Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         androidx.compose.foundation.text.BasicTextField(
                             catQ, { catQ = it }, singleLine = true,
@@ -264,11 +275,12 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                     Spacer(Modifier.height(6.dp))
                     val shownCats = visible.filter { catQ.isBlank() || it.name.contains(catQ, true) }
                     LazyColumn(Modifier.weight(1f), state = ScrollMem.list("side-$kind")) {
-                        item { SideRow("★ " + tr("المفضلة", "Favorites"), favList.size.toString(), selected == "__fav", "cat-$kind", "__fav") { catSel[kind] = "__fav" } }
-                        if (kind != "live") item { SideRow("▶ " + tr("متابعة المشاهدة", "Continue watching"), contList.size.toString(), selected == "__cont", "cat-$kind", "__cont") { catSel[kind] = "__cont" } }
+                        item { SideRow("▦ " + tr("الكل", "All"), if (total > 0) fmtNum(total) else "", selected == "__all", "cat-$kind", "__all", extFr = if (selected == "__all") selRowFr else null) { catSel[kind] = "__all"; gridFocusReq++ } }
+                        item { SideRow("★ " + tr("المفضلة", "Favorites"), favList.size.toString(), selected == "__fav", "cat-$kind", "__fav", extFr = if (selected == "__fav") selRowFr else null) { catSel[kind] = "__fav"; gridFocusReq++ } }
+                        if (kind != "live") item { SideRow("▶ " + tr("متابعة المشاهدة", "Continue watching"), contList.size.toString(), selected == "__cont", "cat-$kind", "__cont", extFr = if (selected == "__cont") selRowFr else null) { catSel[kind] = "__cont"; gridFocusReq++ } }
                         items(shownCats, key = { it.id }) { c ->
                             val lk = App.isLocked("cat:$kind:${c.id}")
-                            SideRow((if (lk) "🔒 " else "") + c.name, counts[c.id]?.toString() ?: "", c.id == selected, "cat-$kind", c.id) { catSel[kind] = c.id }
+                            SideRow((if (lk) "🔒 " else "") + c.name, counts[c.id]?.toString() ?: "", c.id == selected, "cat-$kind", c.id, extFr = if (c.id == selected) selRowFr else null) { catSel[kind] = c.id; gridFocusReq++ }
                         }
                     }
                     if (!App.hiding && !isSpecial) {
@@ -285,14 +297,18 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                 // content
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     if (q.isNotBlank()) { SectionResults(kind, q, selected, onOpen); return@Box }
+                    if (selected == "__all") {
+                        AllGrid(kind, visible.map { it.id }.toSet(), focusFirstSignal = gridFocusReq, onEdgeEscape = escapeToSidebar, onOpen = onOpen)
+                        return@Box
+                    }
                     if (selected == "__fav") {
                         if (favList.isEmpty()) Center { Text(tr("لا توجد مفضلة بعد. اضغط ☆ في صفحة العنصر", "No favorites yet. Tap ☆ on an item's page"), color = Color.White) }
-                        else PosterGrid(favList, kind, kind + "-__fav", onOpen)
+                        else PosterGrid(favList, kind, kind + "-__fav", focusFirstSignal = gridFocusReq, onEdgeEscape = escapeToSidebar, onOpen = onOpen)
                         return@Box
                     }
                     if (selected == "__cont") {
                         if (contList.isEmpty()) Center { Text(tr("لا شيء للمتابعة", "Nothing to continue"), color = Color.White) }
-                        else PosterGrid(contList.map { Item("resume", it.req.key, it.req.title, it.req.icon) }, "cont-$kind", kind + "-__cont") { it ->
+                        else PosterGrid(contList.map { Item("resume", it.req.key, it.req.title, it.req.icon) }, "cont-$kind", kind + "-__cont", focusFirstSignal = gridFocusReq, onEdgeEscape = escapeToSidebar) { it ->
                             contList.firstOrNull { r -> r.req.key == it.id }?.let { r -> onPlay(listOf(r.req.copy(startMs = r.pos)), 0) }
                         }
                         return@Box
@@ -300,7 +316,7 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                     Loaded(kind + selected + api.user, { api.items(kind, selected) }) { list ->
                         val sorted = remember(list) { arabicFirst(list) { it.name } }
                         if (sorted.isEmpty()) Center { Text(tr("فارغ", "Empty"), color = Color.White) }
-                        else PosterGrid(sorted, kind, kind + "-" + selected, onOpen)
+                        else PosterGrid(sorted, kind, kind + "-" + selected, focusFirstSignal = gridFocusReq, onEdgeEscape = escapeToSidebar, onOpen = onOpen)
                     }
                 }
             }
@@ -309,31 +325,98 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
 }
 
 @Composable
-fun SideRow(label: String, count: String, selected: Boolean, screen: String, key: String, onClick: () -> Unit) {
+fun SideRow(label: String, count: String, selected: Boolean, screen: String, key: String, extFr: androidx.compose.ui.focus.FocusRequester? = null, onClick: () -> Unit) {
+    var foc by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp).clip(RoundedCornerShape(10.dp))
-            .tvClick(screen, key, shape = RoundedCornerShape(10.dp), onClick = onClick)
+            .tvClick(screen, key, shape = RoundedCornerShape(10.dp), onFocusChange = { foc = it }, extFr = extFr, onClick = onClick)
             .background(if (selected) Orange else Color.Transparent)
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(label, color = if (selected) OrangeText else Color.White, fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (count.isNotEmpty()) Text(count, color = if (selected) OrangeText else Color(0xFFB8BCC8), fontSize = 11.sp, fontFamily = Mono, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+        MarqueeText(label, foc, color = if (selected) OrangeText else Color.White, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
+        if (count.isNotEmpty()) Text(count, color = if (selected) OrangeText else Color(0xFFB8BCC8), fontSize = 12.sp, fontFamily = Mono, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
 @Composable
-fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, onOpen: (Item) -> Unit) {
+fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, focusFirstSignal: Int = 0, onEdgeEscape: (() -> Unit)? = null, onOpen: (Item) -> Unit) {
+    val firstFr = remember { FocusRequester() }
+    var handledSignal by remember(stateKey) { mutableStateOf(0) }
+    LaunchedEffect(focusFirstSignal, list) {
+        if (focusFirstSignal > handledSignal && list.isNotEmpty()) {
+            handledSignal = focusFirstSignal
+            delay(180)
+            runCatching { firstFr.requestFocus() }
+        }
+    }
+    val gridScope = rememberCoroutineScope()
+    val edgeKey = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
     LazyVerticalGrid(
         state = ScrollMem.grid("grid-$stateKey"),
         columns = GridCells.Adaptive(if (kind == "live") 110.dp else 120.dp),
         contentPadding = PaddingValues(12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize().then(
+            if (onEdgeEscape == null) Modifier
+            else Modifier.onPreviewKeyEvent { ev ->
+                if (ev.type == KeyEventType.KeyDown && ev.key == edgeKey) {
+                    val before = FocusMem.get("grid-$kind")
+                    gridScope.launch {
+                        delay(150)
+                        if (FocusMem.get("grid-$kind") == before) onEdgeEscape.invoke()
+                    }
+                }
+                false
+            }
+        )
     ) {
-        gridItems(list, key = { it.id }) { it -> PosterCard(it, "grid-$kind", width = 400) { onOpen(it) } }
+        gridItems(list, key = { it.id }) { it -> PosterCard(it, "grid-$kind", width = 400, extFr = if (list.firstOrNull()?.id == it.id) firstFr else null) { onOpen(it) } }
     }
+}
+
+/** "الكل" grid: every item of the kind (all visible categories), Arabic-first.
+ *  Reuses the same cached section index as search and counts, so it opens instantly
+ *  once either has loaded; otherwise it fetches categories in parallel like they do. */
+@Composable
+fun AllGrid(kind: String, visibleIds: Set<String>, focusFirstSignal: Int = 0, onEdgeEscape: (() -> Unit)? = null, onOpen: (Item) -> Unit) {
+    val api = App.api ?: return
+    val ctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val ck = api.server + api.user + kind
+    var all by remember(ck) { mutableStateOf(sectionCache[ck]) }
+    var loading by remember(ck) { mutableStateOf(false) }
+    LaunchedEffect(ck) {
+        if (all == null) {
+            val disk = withContext(Dispatchers.IO) { readIndex(ctx, ck) }
+            if (disk != null) { all = disk.second; sectionCache[ck] = disk.second }
+        }
+        if (all != null) return@LaunchedEffect
+        loading = true
+        val cats = withContext(Dispatchers.IO) { runCatching { api.categories(kind) } }.getOrNull().orEmpty()
+        val acc = ArrayList<Item>()
+        val sem = kotlinx.coroutines.sync.Semaphore(8)
+        for (chunk in cats.chunked(8)) {
+            val parts = withContext(Dispatchers.IO) {
+                coroutineScope { chunk.map { c -> async { sem.acquire(); try { runCatching { api.items(kind, c.id) } } finally { sem.release() } } }.map { it.await() } }
+            }
+            parts.forEach { pr -> pr.onSuccess { acc.addAll(it) } }
+            if (acc.isNotEmpty()) all = ArrayList(acc)
+        }
+        val res = acc.distinctBy { it.id }
+        if (res.isNotEmpty()) { all = res; sectionCache[ck] = res; withContext(Dispatchers.IO) { writeIndex(ctx, ck, res) } }
+        loading = false
+    }
+    val list = all
+    if (list == null) {
+        Center { Text(if (loading) tr("جاري التحميل…", "Loading…") else tr("فارغ", "Empty"), color = Color.White) }
+        return
+    }
+    val sorted = remember(list, visibleIds) {
+        arabicFirst(list.filter { it.cat in visibleIds && !App.itemHidden(it) }) { it.name }
+    }
+    if (sorted.isEmpty()) Center { Text(tr("فارغ", "Empty"), color = Color.White) }
+    else PosterGrid(sorted, kind, kind + "-__all", focusFirstSignal = focusFirstSignal, onEdgeEscape = onEdgeEscape, onOpen = onOpen)
 }
 
 @Composable
@@ -699,7 +782,7 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
             else Column(Modifier.fillMaxSize()) {
                 if (found.size > limit) Btn(tr("عرض المزيد (${found.size - limit})", "Show more (${found.size - limit})"), "sr-$kind", "more") { limit += 100 }
                 val shown = found.take(limit)
-                PosterGrid(shown, kind, "sr-$kind-" + q, onOpen)
+                PosterGrid(shown, kind, "sr-$kind-" + q, onOpen = onOpen)
             }
         }
     }

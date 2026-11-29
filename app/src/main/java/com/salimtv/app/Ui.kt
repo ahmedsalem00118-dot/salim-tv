@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -73,6 +74,8 @@ fun Modifier.tvClick(
     autoFocus: Boolean = false,
     shape: Shape = RoundedCornerShape(16.dp),
     onHighlight: (() -> Unit)? = null,
+    onFocusChange: ((Boolean) -> Unit)? = null,
+    extFr: FocusRequester? = null,
     onClick: () -> Unit
 ): Modifier {
     val src = remember { MutableInteractionSource() }
@@ -80,7 +83,8 @@ fun Modifier.tvClick(
     val hovered by src.collectIsHoveredAsState()
     val on = focused || hovered
     val scale by animateFloatAsState(if (on) 1.06f else 1f, androidx.compose.animation.core.tween(110), label = "focusScale")
-    val fr = remember { FocusRequester() }
+    val ownFr = remember { FocusRequester() }
+    val fr = extFr ?: ownFr
     if (key != null) {
         LaunchedEffect(Unit) {
             val want = FocusMem.get(screen)
@@ -92,6 +96,7 @@ fun Modifier.tvClick(
         LaunchedEffect(focused) { if (focused) FocusMem.set(screen, key) }
     }
     LaunchedEffect(on) { if (on) onHighlight?.invoke() }
+    LaunchedEffect(focused) { onFocusChange?.invoke(focused) }
     return this
         .graphicsLayer { scaleX = scale; scaleY = scale }
         .border(if (on) 3.dp else 1.dp, if (on) Orange else Outline, shape)
@@ -136,13 +141,13 @@ fun Poster(url: String?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress: Float = 0f, width: Int = 130, onClick: () -> Unit) {
+fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress: Float = 0f, width: Int = 130, extFr: FocusRequester? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     val isLive = item.kind == "live" || item.kind == "radio"
     val rating = item.extra.toDoubleOrNull()?.takeIf { it > 0 && (item.kind == "vod" || item.kind == "series") }
     Column(
         (if (width >= 400) Modifier.fillMaxWidth() else Modifier.width(width.dp))
-            .tvClick(screen, item.kind + item.id, autoFocus, shape, onClick = onClick)
+            .tvClick(screen, item.kind + item.id, autoFocus, shape, extFr = extFr, onClick = onClick)
             .background(CardBg)
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(if (isLive) 1.1f else 0.72f).background(ChipBg)) {
@@ -257,4 +262,24 @@ fun NeonLogo(size: androidx.compose.ui.unit.TextUnit = 22.sp, modifier: Modifier
             }
         }
     }
+}
+
+
+/** One-line text that scrolls sideways (marquee) only while [active]; otherwise plain ellipsis. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun MarqueeText(
+    text: String,
+    active: Boolean,
+    color: Color,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    fontWeight: FontWeight? = null,
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = null,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text, color = color, fontSize = fontSize, fontWeight = fontWeight, fontFamily = fontFamily,
+        maxLines = 1, overflow = if (active) TextOverflow.Clip else TextOverflow.Ellipsis,
+        modifier = modifier.then(if (active) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 500) else Modifier)
+    )
 }
