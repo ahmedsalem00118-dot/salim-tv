@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main, v2.9-broadcastpro, v2.11-aspect-autohide]
+    branches: [main, v2.9-broadcastpro, v2.11-aspect-autohide, sec-b-android]
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,6 +19,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
+      - name: Unit tests
+        run: gradle testDebugUnitTest --no-daemon --stacktrace
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
       - name: Upload branch APK artifact

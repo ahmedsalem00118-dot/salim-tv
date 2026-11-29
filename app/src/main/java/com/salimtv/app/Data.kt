@@ -94,7 +94,7 @@ class Api(val server: String, val user: String, val pass: String) {
 
     fun items(kind: String, cat: String?): List<Item> {
         val action = when (kind) { "live" -> "get_live_streams"; "vod" -> "get_vod_streams"; else -> "get_series" }
-        val extra = if (!cat.isNullOrEmpty()) "&category_id=$cat" else ""
+        val extra = if (!cat.isNullOrEmpty()) "&category_id=${enc(cat)}" else ""
         val a = arr(get("&action=$action$extra"))
         val out = ArrayList<Item>(a.length())
         for (i in 0 until a.length()) {
@@ -109,7 +109,7 @@ class Api(val server: String, val user: String, val pass: String) {
     }
 
     fun vodInfo(id: String): VodInfo {
-        val o = JSONObject(get("&action=get_vod_info&vod_id=$id"))
+        val o = JSONObject(get("&action=get_vod_info&vod_id=${enc(id)}"))
         val info = o.optJSONObject("info")
         val md = o.optJSONObject("movie_data")
         val plot = info?.s("plot").orEmpty().ifBlank { info?.s("description").orEmpty() }
@@ -119,7 +119,7 @@ class Api(val server: String, val user: String, val pass: String) {
     }
 
     fun seriesInfo(id: String): SeriesDetail {
-        val o = JSONObject(get("&action=get_series_info&series_id=$id"))
+        val o = JSONObject(get("&action=get_series_info&series_id=${enc(id)}"))
         val plot = o.optJSONObject("info")?.s("plot").orEmpty()
         val seasons = sortedMapOf<Int, List<Episode>>()
         val eps = o.opt("episodes")
@@ -151,7 +151,7 @@ class Api(val server: String, val user: String, val pass: String) {
     }
 
     fun epg(streamId: String): List<EpgItem> {
-        val o = JSONObject(get("&action=get_short_epg&stream_id=$streamId&limit=3"))
+        val o = JSONObject(get("&action=get_short_epg&stream_id=${enc(streamId)}&limit=3"))
         val a = o.optJSONArray("epg_listings") ?: return emptyList()
         return (0 until a.length()).map { a.getJSONObject(it) }.map {
             EpgItem(decode(it.s("title")), it.s("start_timestamp").toLongOrNull() ?: 0, it.s("stop_timestamp").toLongOrNull() ?: 0)

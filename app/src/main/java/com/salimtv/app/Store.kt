@@ -20,18 +20,18 @@ class Store(ctx: Context) {
         get() = sp.getString("user", "") ?: ""
         set(v) { sp.edit().putString("user", v).apply() }
     var pass: String
-        get() = sp.getString("pass", "") ?: ""
-        set(v) { sp.edit().putString("pass", v).apply() }
+        get() = Secrets.dec(sp.getString("pass", "") ?: "")
+        set(v) { sp.edit().putString("pass", Secrets.enc(v)).apply() }
     var activeId: String
         get() = sp.getString("activeId", "") ?: ""
         set(v) { sp.edit().putString("activeId", v).apply() }
     fun loadAccounts(): List<Account> = try {
-        val a = JSONArray(sp.getString("accounts", "[]"))
+        val a = JSONArray(Secrets.dec(sp.getString("accounts", "[]") ?: "[]"))
         (0 until a.length()).map { a.getJSONObject(it) }.map { Account(it.optString("id"), it.optString("s"), it.optString("u"), it.optString("p")) }
     } catch (e: Exception) { emptyList() }
     fun saveAccounts(l: List<Account>) {
         val a = JSONArray(); l.forEach { a.put(JSONObject().put("id", it.id).put("s", it.server).put("u", it.user).put("p", it.pass)) }
-        sp.edit().putString("accounts", a.toString()).apply()
+        sp.edit().putString("accounts", Secrets.enc(a.toString())).apply()
     }
     private fun k(b: String) = if (activeId.isEmpty() || activeId == "a1") b else b + "_" + activeId
     var lang: String
@@ -44,6 +44,12 @@ class Store(ctx: Context) {
     var pinHash: String
         get() = sp.getString("pin", "") ?: ""
         set(v) { sp.edit().putString("pin", v).apply() }
+    var pinFails: Int
+        get() = sp.getInt("pinFails", 0)
+        set(v) { sp.edit().putInt("pinFails", v).apply() }
+    var pinLockedUntil: Long
+        get() = sp.getLong("pinLockedUntil", 0L)
+        set(v) { sp.edit().putLong("pinLockedUntil", v).apply() }
     fun saveLocked(l: List<String>) { sp.edit().putString("locked", JSONArray(l).toString()).apply() }
     fun loadLocked(): List<String> = try {
         val a = JSONArray(sp.getString("locked", "[]")); (0 until a.length()).map { a.getString(it) }
@@ -77,10 +83,10 @@ class Store(ctx: Context) {
 
     fun saveResume(l: List<Resume>) {
         val a = JSONArray(); l.forEach { a.put(JSONObject().put("r", reqJson(it.req)).put("p", it.pos).put("d", it.dur)) }
-        sp.edit().putString(k("resume"), a.toString()).apply()
+        sp.edit().putString(k("resume"), Secrets.enc(a.toString())).apply()
     }
     fun loadResume(): List<Resume> = try {
-        val a = JSONArray(sp.getString(k("resume"), "[]"))
+        val a = JSONArray(Secrets.dec(sp.getString(k("resume"), "[]") ?: "[]"))
         (0 until a.length()).map { a.getJSONObject(it) }.map { Resume(jsonReq(it.getJSONObject("r")), it.optLong("p"), it.optLong("d")) }
     } catch (e: Exception) { emptyList() }
 }
@@ -157,8 +163,9 @@ object App {
         order[key] = l; store.saveOrder(order)
     }
     fun resetOrder(key: String) { order.remove(key); store.saveOrder(order) }
-    private var fails = 0
-    var lockedUntil = 0L
+    var lockedUntil: Long
+        get() = store.pinLockedUntil
+        set(v) { store.pinLockedUntil = v }
 
     val hiding: Boolean get() = pinSet && !unlocked
     private fun isHidden(key: String) = hiding && locked.contains(key)
@@ -182,14 +189,19 @@ object App {
         else if (!unlocked) pinFlow = PinFlow.Unlock
         else toggleLock(key)
     }
-    fun setPin(pin: String) { store.pinHash = hashPin(pin); pinSet = true; unlocked = true }
+    fun setPin(pin: String) { store.pinHash = PinCrypto.hash(pin); pinSet = true; unlocked = true }
     /** Returns null when the PIN is right, else an error key. */
     fun checkPin(pin: String): String? {
         val now = System.currentTimeMillis()
         if (now < lockedUntil) return "wait"
-        if (verifyPin(pin, store.pinHash)) { fails = 0; return null }
-        fails++
-        if (fails >= 5) { fails = 0; lockedUntil = now + 30_000; return "wait" }
+        if (PinCrypto.verify(pin, store.pinHash)) {
+            store.pinFails = 0
+            if (PinCrypto.isLegacy(store.pinHash)) store.pinHash = PinCrypto.hash(pin) // silent upgrade to the stronger hash
+            return null
+        }
+        val f = store.pinFails + 1
+        if (f >= 5) { store.pinFails = 0; lockedUntil = now + 30_000; return "wait" }
+        store.pinFails = f
         return "wrong"
     }
     fun removePin() { store.pinHash = ""; pinSet = false; unlocked = false; locked.clear(); store.saveLocked(locked) }
@@ -210,6 +222,9 @@ object App {
         locked.addAll(store.loadLocked())
         order.putAll(store.loadOrder())
         pinSet = store.pinHash.isNotBlank()
+        if (accounts.isNotEmpty()) store.saveAccounts(accounts)
+        if (store.pass.isNotEmpty()) store.pass = store.pass
+        store.saveResume(resume)
         accounts.firstOrNull { it.id == activeId }?.let { api = Api(it.server, it.user, it.pass) }
     }
 
@@ -239,22 +254,6 @@ object App {
 fun tr(ar: String, en: String) = if (App.lang.value == "ar") ar else en
 
 enum class PinFlow { Create, Unlock, ChangeVerify, ChangeNew, RemoveVerify }
-
-private fun pbkdf(pin: String, salt: ByteArray): ByteArray {
-    val spec = javax.crypto.spec.PBEKeySpec(pin.toCharArray(), salt, 20000, 256)
-    return javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1").generateSecret(spec).encoded
-}
-private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
-fun hashPin(pin: String): String {
-    val salt = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }
-    return hex(salt) + ":" + hex(pbkdf(pin, salt))
-}
-fun verifyPin(pin: String, stored: String): Boolean {
-    val parts = stored.split(":")
-    if (parts.size != 2) return false
-    val salt = parts[0].chunked(2).map { it.toInt(16).toByte() }.toByteArray()
-    return hex(pbkdf(pin, salt)) == parts[1]
-}
 
 data class ArrangeReq(val key: String, val title: String, val entries: List<Pair<String, String>>)
 
