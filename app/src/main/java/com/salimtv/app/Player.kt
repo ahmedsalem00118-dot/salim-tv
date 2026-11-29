@@ -95,6 +95,15 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
     val reqS = rememberUpdatedState(req)
     val altS = rememberUpdatedState(useAlt)
 
+    val player = remember {
+        val http = DefaultHttpDataSource.Factory()
+            .setUserAgent(UA).setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15000).setReadTimeoutMs(20000)
+        ExoPlayer.Builder(ctx)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(ctx, http)))
+            .build()
+    }
+
     // Live auto-reconnect: when a live stream ends or fails by itself, restart the same
     // channel automatically, up to 3 tries, with a reconnecting message. Live only:
     // movies, series and episode advance are untouched.
@@ -121,15 +130,6 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             delay(25000)
             if (!player.isPlaying && reqS.value.live) { reconnectJob[0] = null; startReconnect() }
         }
-    }
-
-    val player = remember {
-        val http = DefaultHttpDataSource.Factory()
-            .setUserAgent(UA).setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(15000).setReadTimeoutMs(20000)
-        ExoPlayer.Builder(ctx)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(ctx, http)))
-            .build()
     }
 
     DisposableEffect(player) {
