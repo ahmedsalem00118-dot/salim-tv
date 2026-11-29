@@ -73,7 +73,7 @@ private fun cycleSubs(p: ExoPlayer): String? {
 }
 
 @Composable
-fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
+fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, onClose: () -> Unit) {
     val ctx = LocalContext.current
     var idx by remember { mutableIntStateOf(start) }
     val req = queue[idx]
@@ -94,6 +94,15 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
     val idxS = rememberUpdatedState(idx)
     val reqS = rememberUpdatedState(req)
     val altS = rememberUpdatedState(useAlt)
+
+    val player = remember {
+        val http = DefaultHttpDataSource.Factory()
+            .setUserAgent(UA).setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(15000).setReadTimeoutMs(20000)
+        ExoPlayer.Builder(ctx)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(ctx, http)))
+            .build()
+    }
 
     // Live auto-reconnect: when a live stream ends or fails by itself, restart the same
     // channel automatically, up to 3 tries, with a reconnecting message. Live only:
@@ -121,15 +130,6 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
             delay(25000)
             if (!player.isPlaying && reqS.value.live) { reconnectJob[0] = null; startReconnect() }
         }
-    }
-
-    val player = remember {
-        val http = DefaultHttpDataSource.Factory()
-            .setUserAgent(UA).setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(15000).setReadTimeoutMs(20000)
-        ExoPlayer.Builder(ctx)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(ctx, http)))
-            .build()
     }
 
     DisposableEffect(player) {
@@ -240,8 +240,8 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
                         Key.MediaRewind -> { seekBy(-10000); true }
                         Key.MediaNext -> { goNext(); true }
                         Key.MediaPrevious -> { goPrev(); true }
-                        Key.DirectionLeft -> if (!controls) { seekBy(-10000); true } else false
-                        Key.DirectionRight -> if (!controls) { seekBy(10000); true } else false
+                        Key.DirectionLeft -> if (!controls && !(embedded && req.live)) { seekBy(-10000); true } else false
+                        Key.DirectionRight -> if (!controls && !(embedded && req.live)) { seekBy(10000); true } else false
                         Key.DirectionUp -> if (!controls) { controls = true; true } else false
                         Key.DirectionDown -> if (controls) { controls = false; true } else true
                         Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar ->
