@@ -258,8 +258,9 @@ enum class PinFlow { Create, Unlock, ChangeVerify, ChangeNew, RemoveVerify }
 data class ArrangeReq(val key: String, val title: String, val entries: List<Pair<String, String>>)
 
 /** Arabic content first: Arabic letters in the name, or an AR/Arabic tag. Stable, so provider order is kept inside each group. */
+private val arabicWordRe = Regex("(?i)(^|[^a-z])(ar|arab|arabic)([^a-z]|$)")
 fun isArabic(name: String): Boolean =
-    name.any { it in '\u0600'..'\u06FF' } || Regex("(?i)(^|[^a-z])(ar|arab|arabic)([^a-z]|$)").containsMatchIn(name)
+    name.any { it in '\u0600'..'\u06FF' } || arabicWordRe.containsMatchIn(name)
 fun <T> arabicFirst(list: List<T>, name: (T) -> String): List<T> = list.sortedBy { if (isArabic(name(it))) 0 else 1 }
 
 private val adultLatin = Regex("(?i)(^|[^a-z])(adults?|xxx|porn|porno|sex|erotic|hentai|nsfw|playboy|brazzers|18 ?plus)([^a-z]|$)")

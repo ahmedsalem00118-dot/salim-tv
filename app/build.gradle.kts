@@ -12,8 +12,8 @@ android {
         applicationId = "com.salimtv.app"
         minSdk = 24
         targetSdk = if (play) 35 else 34
-        versionCode = 23
-        versionName = "2.13"
+        versionCode = 24
+        versionName = "2.13.1"
     }
 
     signingConfigs {

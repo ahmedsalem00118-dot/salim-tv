@@ -412,12 +412,29 @@ fun AllGrid(kind: String, visibleIds: Set<String>, focusFirstSignal: Int = 0, on
         Center { Text(if (loading) tr("جاري التحميل…", "Loading…") else tr("فارغ", "Empty"), color = Color.White) }
         return
     }
-    val sorted = remember(list, visibleIds) {
-        arabicFirst(list.filter { it.cat in visibleIds && !App.itemHidden(it) }) { it.name }
+    // Filter + Arabic-first sort for the whole catalog: run off the main thread and
+    // cache per loaded snapshot, so re-entering "الكل" is instant and even 16k+ items
+    // never block the UI (2.13.1 hotfix for the freeze/crash on big servers).
+    val cached = allViewCache[ck]?.takeIf { it.src === list && it.vis == visibleIds }
+    var sorted by remember(ck) { mutableStateOf(cached?.sorted) }
+    LaunchedEffect(list, visibleIds) {
+        if (sorted == null) {
+            val res = withContext(Dispatchers.Default) {
+                arabicFirst(list.filter { it.cat in visibleIds && !App.itemHidden(it) }) { it.name }
+            }
+            allViewCache[ck] = AllView(list, visibleIds, res)
+            sorted = res
+        }
     }
-    if (sorted.isEmpty()) Center { Text(tr("فارغ", "Empty"), color = Color.White) }
-    else PosterGrid(sorted, kind, kind + "-__all", focusFirstSignal = focusFirstSignal, onEdgeEscape = onEdgeEscape, onOpen = onOpen)
+    val s = sorted
+    if (s == null) Center { Text(tr("جاري التحميل…", "Loading…"), color = Color.White) }
+    else if (s.isEmpty()) Center { Text(tr("فارغ", "Empty"), color = Color.White) }
+    else PosterGrid(s, kind, kind + "-__all", focusFirstSignal = focusFirstSignal, onEdgeEscape = onEdgeEscape, onOpen = onOpen)
 }
+
+/** Cached "الكل" view: sorted list plus the exact snapshot it was built from. */
+private data class AllView(val src: List<Item>, val vis: Set<String>, val sorted: List<Item>)
+private val allViewCache = HashMap<String, AllView>()
 
 @Composable
 fun LiveList(list: List<Item>, onOpen: (Item) -> Unit) {
