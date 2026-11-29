@@ -37,6 +37,9 @@ class Store(ctx: Context) {
     var lang: String
         get() = sp.getString("lang", "ar") ?: "ar"
         set(v) { sp.edit().putString("lang", v).apply() }
+    var resize: Int
+        get() = sp.getInt("resize", 0)
+        set(v) { sp.edit().putInt("resize", v).apply() }
 
     var pinHash: String
         get() = sp.getString("pin", "") ?: ""
@@ -119,6 +122,7 @@ object App {
     var accountInfo by mutableStateOf("")
     var acct by mutableStateOf<AccountInfo?>(null)
     val lang = mutableStateOf("ar")
+    val resize = mutableStateOf(0)
     val favs = mutableStateListOf<Item>()
     val resume = mutableStateListOf<Resume>()
     var pinSet by mutableStateOf(false)
@@ -194,6 +198,7 @@ object App {
     fun init(ctx: Context) {
         store = Store(ctx.applicationContext)
         lang.value = store.lang
+        resize.value = store.resize
         accounts.addAll(store.loadAccounts())
         if (accounts.isEmpty() && store.server.isNotBlank() && store.user.isNotBlank()) {
             accounts.add(Account("a1", store.server, store.user, store.pass)); store.saveAccounts(accounts); store.activeId = "a1"
@@ -209,6 +214,7 @@ object App {
     }
 
     fun setLang(l: String) { lang.value = l; store.lang = l }
+    fun setResize(v: Int) { resize.value = v; store.resize = v }
     fun isFav(i: Item) = favs.any { it.kind == i.kind && it.id == i.id }
     fun toggleFav(i: Item) {
         val ix = favs.indexOfFirst { it.kind == i.kind && it.id == i.id }

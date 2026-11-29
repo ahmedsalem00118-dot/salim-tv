@@ -203,7 +203,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             delay(500)
         }
     }
-    LaunchedEffect(controls, touch) { if (controls) { delay(6000); controls = false } }
+    LaunchedEffect(controls, touch) { if (controls) { delay(5000); controls = false } }
     LaunchedEffect(msg) { if (msg != null) { delay(2000); msg = null } }
 
     val rootFocus = remember { FocusRequester() }
@@ -262,6 +262,13 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                         isFocusable = false
                         isFocusableInTouchMode = false
                     }
+                },
+                update = { v ->
+                    v.resizeMode = when (App.resize.value) {
+                        1 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+                        2 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    }
                 }
             )
             if (req.audio) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -270,7 +277,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             }
             // Mouse click or touch on the video toggles play/pause
             if (!App.inPip) Box(Modifier.fillMaxSize().pointerInput(Unit) {
-                detectTapGestures(onTap = { toggle(); controls = true })
+                detectTapGestures(onTap = { toggle(); controls = true; touch++ })
             })
             if (buffering && error == null) {
                 Text(tr("جاري التحميل...", "Loading..."), color = Color.White, modifier = Modifier.align(Alignment.Center))
@@ -321,6 +328,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                         }
                         if (!req.live) Btn("+10s", "player", "fwd10") { seekBy(10000) }
                         if (queue.size > 1 && idx < queue.lastIndex) Btn(if (isEp) tr("الحلقة التالية ⏭", "Next episode ⏭") else "⏭", "player", "next") { goNext() }
+                        Btn(when (App.resize.value) { 1 -> tr("ملء", "Fill"); 2 -> tr("تكبير", "Zoom"); else -> tr("احتواء", "Fit") }, "player", "resize") { App.setResize((App.resize.value + 1) % 3); touch++ }
                         Btn(tr("صوت", "Audio"), "player", "audio") {
                             msg = cycleAudio(player)?.let { tr("الصوت: ", "Audio: ") + it } ?: tr("لا يوجد صوت آخر", "No other audio")
                         }
