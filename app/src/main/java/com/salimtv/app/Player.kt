@@ -73,7 +73,7 @@ private fun cycleSubs(p: ExoPlayer): String? {
 }
 
 @Composable
-fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
+fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, onClose: () -> Unit) {
     val ctx = LocalContext.current
     var idx by remember { mutableIntStateOf(start) }
     val req = queue[idx]
@@ -240,8 +240,8 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, onClose: () -> Unit) {
                         Key.MediaRewind -> { seekBy(-10000); true }
                         Key.MediaNext -> { goNext(); true }
                         Key.MediaPrevious -> { goPrev(); true }
-                        Key.DirectionLeft -> if (!controls) { seekBy(-10000); true } else false
-                        Key.DirectionRight -> if (!controls) { seekBy(10000); true } else false
+                        Key.DirectionLeft -> if (!controls && !(embedded && req.live)) { seekBy(-10000); true } else false
+                        Key.DirectionRight -> if (!controls && !(embedded && req.live)) { seekBy(10000); true } else false
                         Key.DirectionUp -> if (!controls) { controls = true; true } else false
                         Key.DirectionDown -> if (controls) { controls = false; true } else true
                         Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar ->

@@ -475,7 +475,7 @@ fun SettingsTab() {
         Btn(tr("👥 إدارة الحسابات", "👥 Accounts"), "settings", "accounts") { App.showAccounts = true }
         Btn(tr("مسح المفضلة وإكمال المشاهدة", "Clear favorites and continue watching"), "settings", "clear") { App.clearData() }
         Btn(tr("تسجيل خروج من هذا الحساب", "Sign out this account"), "settings", "logout") { App.logout() }
-        Text("Salim TV 2.9", color = Color.DarkGray)
+        Text("Salim TV 2.10", color = Color.DarkGray)
     }
 }
 

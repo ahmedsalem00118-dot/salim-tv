@@ -116,6 +116,33 @@ fun SalimApp() {
     }
 }
 
+/** TV/landscape: live channel plays in a panel beside the channel list (BroadcastPro style). */
+@Composable
+fun WideLivePlay(queue: List<PlayReq>, index: Int, catSel: MutableMap<String, String>, onClose: () -> Unit, onSwitch: (PlayReq) -> Unit) {
+    val api = App.api ?: return
+    Loaded("live" + api.user + api.server, { api.categories("live") }) { cats ->
+        val visible = App.applyOrder("cats:live", arabicFirst(cats.filter { !App.catHidden("live", it.id) }) { it.name }) { it.id }
+        val favList = App.favs.filter { it.kind == "live" && !App.itemHidden(it) }
+        val sel = catSel["live"]?.takeIf { s -> s == "__fav" || visible.any { it.id == s } }
+            ?: (if (favList.isNotEmpty()) "__fav" else visible.firstOrNull()?.id)
+        if (sel == null) { PlayerScreen(queue, index, onClose = onClose); return@Loaded }
+        @Composable fun row(list: List<Item>) {
+            Row(Modifier.fillMaxSize().background(Bg)) {
+                Box(Modifier.weight(0.36f).fillMaxHeight().background(CardBg)) {
+                    LiveList(list) { ch ->
+                        onSwitch(PlayReq(api.liveUrl(ch.id), ch.name, "live:" + ch.id, true, ch.icon, api.liveUrl(ch.id, "ts")))
+                    }
+                }
+                Box(Modifier.weight(0.64f).fillMaxHeight()) {
+                    key(queue.getOrNull(index)?.key) { PlayerScreen(queue, index, embedded = true, onClose = onClose) }
+                }
+            }
+        }
+        if (sel == "__fav") row(favList)
+        else Loaded("live" + sel + api.user, { api.items("live", sel) }) { list -> row(arabicFirst(list) { it.name }) }
+    }
+}
+
 enum class Tab(val ar: String, val en: String) {
     Home("الرئيسية", "Home"), Live("مباشر", "Live"), Movies("أفلام", "Movies"),
     Series("مسلسلات", "Series"), Radio("راديو", "Radio"), Search("بحث", "Search"), Settings("الإعدادات", "Settings")
@@ -147,7 +174,15 @@ fun Root() {
     }
 
     when (top) {
-        is Screen.Play -> PlayerScreen(top.queue, top.index) { stack.removeAt(stack.lastIndex) }
+        is Screen.Play -> {
+            val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+            val first = top.queue.getOrNull(top.index)
+            if (cfg.screenWidthDp >= 800 && first?.live == true && !first.audio) {
+                WideLivePlay(top.queue, top.index, catSel,
+                    onClose = { stack.removeAt(stack.lastIndex) },
+                    onSwitch = { r -> stack[stack.lastIndex] = Screen.Play(listOf(r), 0) })
+            } else PlayerScreen(top.queue, top.index) { stack.removeAt(stack.lastIndex) }
+        }
         is Screen.Detail -> DetailScreen(top.item, onBack = { stack.removeAt(stack.lastIndex) }, onPlay = ::play)
         null -> Column(Modifier.fillMaxSize().background(Bg)) {
             if (tab == Tab.Home) WebHeader { tab = Tab.Search }

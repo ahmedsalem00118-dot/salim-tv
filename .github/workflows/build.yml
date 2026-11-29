@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main, v2.9-broadcastpro]
+    branches: [main, v2.9-broadcastpro, v2.10-player-beside-list]
   workflow_dispatch:
 permissions:
   contents: write
