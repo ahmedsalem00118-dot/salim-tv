@@ -38,7 +38,25 @@ android {
         }
     }
 
+    // Sideload (Downloader) key: CI secrets only (SIDELOAD_KS_PATH / SIDELOAD_KS_PASS).
+    signingConfigs {
+        create("sideload") {
+            val ksPath = System.getenv("SIDELOAD_KS_PATH")
+            if (ksPath != null) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("SIDELOAD_KS_PASS")
+                keyAlias = "sideload"
+                keyPassword = System.getenv("SIDELOAD_KS_PASS")
+            }
+        }
+    }
+
     buildTypes {
+        create("sideload") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("sideload")
+            matchingFallbacks += "release"
+        }
         debug { signingConfig = signingConfigs.getByName("debug") }
         release {
             isDebuggable = false
