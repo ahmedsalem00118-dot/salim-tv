@@ -25,7 +25,6 @@ jobs:
           sleep 1
           curl -s "http://127.0.0.1:8080/player_api.php?username=demo&password=demo" | head -c 200
       - name: Enable KVM (ubuntu)
-        if: matrix.os == 'ubuntu-latest'
         run: |
           sudo groupadd -r kvm || true
           sudo gpasswd -a $USER kvm || true
