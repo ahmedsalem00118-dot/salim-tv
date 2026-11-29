@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main, v2.9-broadcastpro]
+    branches: [main, v2.9-broadcastpro, v2.11-aspect-autohide]
   workflow_dispatch:
 permissions:
   contents: write
