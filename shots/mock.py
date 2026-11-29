@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+# Mock Xtream server for Salim TV 2.9 screenshots. Sample catalog only,
+# no real account data. Streams redirect to public test content.
+import json, struct, zlib, hashlib
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import urlparse, parse_qs
+
+LIVE_CATS = [
+    ("1", "قنوات رياضية"), ("2", "قنوات إخبارية"), ("3", "قنوات عامة"),
+    ("4", "قنوات أطفال"), ("5", "قنوات دينية"),
+    ("6", "beIN Sports Extra - القنوات الرياضية الإضافية"),
+]
+LIVE = [
+    ("101", "beIN Sports 1 HD", "1"), ("102", "beIN Sports 2 HD", "1"),
+    ("103", "SSC 1 HD", "1"), ("104", "الكأس 1 HD", "1"),
+    ("105", "أبوظبي الرياضية 1", "1"),
+    ("201", "الجزيرة الإخبارية", "2"), ("202", "العربية", "2"),
+    ("203", "الحدث", "2"), ("204", "الشرقية نيوز", "2"),
+    ("301", "MBC 1", "3"), ("302", "MBC دراما", "3"),
+    ("303", "روتانا سينما", "3"), ("304", "روتانا خليجية", "3"),
+    ("305", "الإمارات", "3"), ("306", "دبي", "3"), ("307", "SBC", "3"),
+    ("401", "سبيستون", "4"), ("402", "كرتون نتورك بالعربية", "4"),
+    ("403", "ماجد للأطفال", "4"),
+    ("501", "القرآن الكريم", "5"), ("502", "السنة النبوية", "5"),
+    ("601", "beIN Extra 1", "6"), ("602", "beIN Extra 2", "6"),
+]
+VOD_CATS = [("1", "أفلام عربية"), ("2", "أفلام أجنبية"), ("3", "أفلام أنمي")]
+VOD = [
+    ("201", "العارف", "1", "7.2"), ("202", "واحد تاني", "1", "6.8"),
+    ("203", "الجريمة", "1", "6.5"), ("204", "أهل الكهف", "1", "7.9"),
+    ("205", "كيرة والجن", "1", "7.4"),
+    ("211", "Avatar: The Way of Water", "2", "7.6"),
+    ("212", "John Wick: Chapter 4", "2", "7.7"),
+    ("213", "Oppenheimer", "2", "8.3"),
+    ("214", "Spider-Man: No Way Home", "2", "8.2"),
+    ("215", "The Batman", "2", "7.8"),
+    ("221", "Your Name", "3", "8.4"), ("222", "Spirited Away", "3", "8.6"),
+]
+SER_CATS = [("1", "مسلسلات عربية"), ("2", "مسلسلات أجنبية")]
+SERIES = [
+    ("301", "العتاولة", "1", "7.1"), ("302", "جعفر العمدة", "1", "6.9"),
+    ("303", "الحشاشين", "1", "7.8"), ("304", "صلاة النسيان", "1", "8.1"),
+    ("311", "Breaking Bad", "2", "9.5"), ("312", "House of the Dragon", "2", "8.4"),
+    ("313", "The Last of Us", "2", "8.8"),
+]
+
+def png_bytes(seed, w, h):
+    n = int(hashlib.md5(seed.encode()).hexdigest(), 16)
+    r1, g1, b1 = 20 + n % 60, 25 + (n >> 7) % 50, 50 + (n >> 13) % 80
+    r2, g2, b2 = (n >> 5) % 90, 15 + (n >> 11) % 60, 30 + (n >> 17) % 90
+    raw = b""
+    for y in range(h):
+        raw += b"\x00"
+        t = y / max(h - 1, 1)
+        row = bytes(v for _ in range(w) for v in
+                    (int(r1 + (r2 - r1) * t), int(g1 + (g2 - g1) * t), int(b1 + (b2 - b1) * t)))
+        raw += row
+    def chunk(tag, data):
+        c = tag + data
+        return struct.pack(">I", len(data)) + c + struct.pack(">I", zlib.crc32(c))
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw, 6))
+            + chunk(b"IEND", b""))
+
+def cat_json(cats):
+    return [{"category_id": c, "category_name": n, "parent_id": 0} for c, n in cats]
+
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+    def _json(self, obj):
+        b = json.dumps(obj, ensure_ascii=False).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        if u.path.endswith("player_api.php"):
+            q = parse_qs(u.query)
+            act = q.get("action", [""])[0]
+            if not act:
+                return self._json({
+                    "user_info": {"username": q.get("username", ["demo"])[0], "password": "demo",
+                                  "message": "", "auth": 1, "status": "Active",
+                                  "exp_date": "1767225600", "is_trial": "0",
+                                  "max_connections": "1", "created_at": "1700000000"},
+                    "server_info": {"url": "10.0.2.2", "port": "8080", "https_port": "",
+                                    "server_protocol": "http", "timezone": "Asia/Riyadh"}})
+            cid = q.get("category_id", [""])[0]
+            if act == "get_live_categories": return self._json(cat_json(LIVE_CATS))
+            if act == "get_vod_categories": return self._json(cat_json(VOD_CATS))
+            if act == "get_series_categories": return self._json(cat_json(SER_CATS))
+            if act == "get_live_streams":
+                rows = [{"num": i + 1, "name": n, "stream_type": "live", "stream_id": s,
+                         "stream_icon": "http://10.0.2.2:8080/img/live/%s.png" % s,
+                         "epg_channel_id": "", "added": "1700000000", "category_id": c,
+                         "tv_archive": 0, "direct_source": "", "tv_archive_duration": 0}
+                        for i, (s, n, c) in enumerate(LIVE) if not cid or c == cid]
+                return self._json(rows)
+            if act == "get_vod_streams":
+                rows = [{"num": i + 1, "name": n, "stream_type": "movie", "stream_id": s,
+                         "stream_icon": "http://10.0.2.2:8080/img/vod/%s.png" % s,
+                         "rating": r, "rating_5based": float(r) / 2, "added": "1700000000",
+                         "category_id": c, "container_extension": "mp4", "direct_source": ""}
+                        for i, (s, n, c, r) in enumerate(VOD) if not cid or c == cid]
+                return self._json(rows)
+            if act == "get_series":
+                rows = [{"num": i + 1, "name": n, "series_id": s,
+                         "cover": "http://10.0.2.2:8080/img/series/%s.png" % s,
+                         "plot": "", "cast": "", "director": "", "genre": "",
+                         "releaseDate": "2024", "last_modified": "1700000000",
+                         "rating": r, "rating_5based": float(r) / 2, "category_id": c}
+                        for i, (s, n, c, r) in enumerate(SERIES) if not cid or c == cid]
+                return self._json(rows)
+            if act == "get_vod_info":
+                return self._json({"info": {"plot": "", "releasedate": "2024",
+                                            "genre": "", "duration": "01:55:00"},
+                                   "movie_data": {"stream_id": 1, "name": "",
+                                                  "container_extension": "mp4"}})
+            if act == "get_series_info":
+                return self._json({"seasons": [], "info": {"plot": ""}, "episodes": {}})
+            return self._json({})
+        if u.path.startswith("/img/"):
+            parts = u.path.strip("/").split("/")
+            kind, fn = parts[1], parts[2]
+            w, h = (240, 240) if kind == "live" else (300, 450)
+            b = png_bytes(kind + fn, w, h)
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            return self.wfile.write(b)
+        if u.path.startswith(("/live/", "/movie/", "/series/")):
+            self.send_response(302)
+            self.send_header("Location", "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8")
+            self.end_headers()
+            return
+        self.send_response(404)
+        self.end_headers()
+
+HTTPServer(("0.0.0.0", 8080), H).serve_forever()

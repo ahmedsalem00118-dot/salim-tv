@@ -266,6 +266,7 @@ fun NeonLogo(size: androidx.compose.ui.unit.TextUnit = 22.sp, modifier: Modifier
 
 
 /** One-line text that scrolls sideways (marquee) only while [active]; otherwise plain ellipsis. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun MarqueeText(
     text: String,

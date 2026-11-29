@@ -734,7 +734,7 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
             else Column(Modifier.fillMaxSize()) {
                 if (found.size > limit) Btn(tr("عرض المزيد (${found.size - limit})", "Show more (${found.size - limit})"), "sr-$kind", "more") { limit += 100 }
                 val shown = found.take(limit)
-                PosterGrid(shown, kind, "sr-$kind-" + q, onOpen)
+                PosterGrid(shown, kind, "sr-$kind-" + q, onOpen = onOpen)
             }
         }
     }
