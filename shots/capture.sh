@@ -53,9 +53,12 @@ adb shell input keyevent KEYCODE_DPAD_CENTER
 sleep 4
 shot 04-live-ok-jumps-to-grid
 
-tap_text "أفلام" && sleep 10 && shot 05-movies
-tap_text "مسلسلات" && sleep 10 && shot 06-series
-tap_text "راديو" && sleep 6 && shot 07-radio
-tap_text "الإعدادات" && sleep 6 && shot 08-settings
+tap_text "أفلام" && sleep 12 && shot 05-movies
+# Crash repro: open the "الكل" row with a 16k-movie catalog, then check the app is alive
+tap_text "الكل" && sleep 25 && shot 05b-movies-all
+adb shell pidof com.salimtv.app > /tmp/pid.txt || true
+echo "APP_PID=$(cat /tmp/pid.txt)"
+adb logcat -d -t 4000 > shots-out/logcat.txt || true
+grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in com.salimtv|OutOfMemory" shots-out/logcat.txt | head -30 || true
 
 ls -la shots-out/

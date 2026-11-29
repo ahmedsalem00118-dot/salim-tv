@@ -24,25 +24,15 @@ LIVE = [
     ("501", "القرآن الكريم", "5"), ("502", "السنة النبوية", "5"),
     ("601", "beIN Extra 1", "6"), ("602", "beIN Extra 2", "6"),
 ]
-VOD_CATS = [("1", "أفلام عربية"), ("2", "أفلام أجنبية"), ("3", "أفلام أنمي")]
-VOD = [
-    ("201", "العارف", "1", "7.2"), ("202", "واحد تاني", "1", "6.8"),
-    ("203", "الجريمة", "1", "6.5"), ("204", "أهل الكهف", "1", "7.9"),
-    ("205", "كيرة والجن", "1", "7.4"),
-    ("211", "Avatar: The Way of Water", "2", "7.6"),
-    ("212", "John Wick: Chapter 4", "2", "7.7"),
-    ("213", "Oppenheimer", "2", "8.3"),
-    ("214", "Spider-Man: No Way Home", "2", "8.2"),
-    ("215", "The Batman", "2", "7.8"),
-    ("221", "Your Name", "3", "8.4"), ("222", "Spirited Away", "3", "8.6"),
-]
-SER_CATS = [("1", "مسلسلات عربية"), ("2", "مسلسلات أجنبية")]
-SERIES = [
-    ("301", "العتاولة", "1", "7.1"), ("302", "جعفر العمدة", "1", "6.9"),
-    ("303", "الحشاشين", "1", "7.8"), ("304", "صلاة النسيان", "1", "8.1"),
-    ("311", "Breaking Bad", "2", "9.5"), ("312", "House of the Dragon", "2", "8.4"),
-    ("313", "The Last of Us", "2", "8.8"),
-]
+# Repro of Ahmed's crash: realistic big server (~16k movies / 8k series).
+VOD_CATS = [(str(i + 1), ("أفلام عربية %d" % (i + 1)) if i % 3 else ("Movies EN %d" % (i + 1))) for i in range(40)]
+VOD = [(str(10000 + i),
+        ("فيلم عربي طويل الاسم رقم %d نسخة كاملة" % i) if i % 3 else ("Some Very Long English Movie Title %d Extended Cut" % i),
+        str(i % 40 + 1), "7.%d" % (i % 9)) for i in range(16000)]
+SER_CATS = [(str(i + 1), ("مسلسلات عربية %d" % (i + 1)) if i % 3 else ("Series EN %d" % (i + 1))) for i in range(25)]
+SERIES = [(str(90000 + i),
+           ("مسلسل عربي رقم %d" % i) if i % 3 else ("English Series Title %d" % i),
+           str(i % 25 + 1), "8.%d" % (i % 9)) for i in range(8000)]
 
 def png_bytes(seed, w, h):
     n = int(hashlib.md5(seed.encode()).hexdigest(), 16)
