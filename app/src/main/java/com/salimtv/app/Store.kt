@@ -66,7 +66,7 @@ class Store(ctx: Context) {
     } catch (e: Exception) { emptyMap() }
 
     fun clearLogin() { sp.edit().remove("server").remove("user").remove("pass").apply() }
-    fun clearUserData() { sp.edit().remove(k("favs")).remove(k("resume")).apply() }
+    fun clearUserData() { sp.edit().remove(k("favs")).remove(k("resume")).remove(k("watched")).apply() }
 
     private fun itemJson(i: Item) = JSONObject().put("k", i.kind).put("i", i.id).put("n", i.name).put("c", i.icon ?: "").put("e", i.ext).put("x", i.extra).put("g", i.cat)
     private fun jsonItem(o: JSONObject) = Item(o.optString("k"), o.optString("i"), o.optString("n"), o.optString("c").ifBlank { null }, o.optString("e"), o.optString("x"), o.optString("g"))
@@ -80,6 +80,9 @@ class Store(ctx: Context) {
     fun loadFavs(): List<Item> = try {
         val a = JSONArray(sp.getString(k("favs"), "[]")); (0 until a.length()).map { jsonItem(a.getJSONObject(it)) }
     } catch (e: Exception) { emptyList() }
+
+    fun loadWatched(): MutableSet<String> = (sp.getString(k("watched"), "") ?: "").split(",").filter { it.isNotBlank() }.toMutableSet()
+    fun saveWatched(s: Set<String>) { sp.edit().putString(k("watched"), s.toList().takeLast(3000).joinToString(",")).apply() }
 
     fun saveResume(l: List<Resume>) {
         val a = JSONArray(); l.forEach { a.put(JSONObject().put("r", reqJson(it.req)).put("p", it.pos).put("d", it.dur)) }
@@ -99,7 +102,7 @@ object App {
         store.activeId = a.id; activeId = a.id
         store.server = a.server; store.user = a.user; store.pass = a.pass
         favs.clear(); favs.addAll(store.loadFavs())
-        resume.clear(); resume.addAll(store.loadResume())
+        resume.clear(); resume.addAll(store.loadResume()); watched.clear(); watched.addAll(store.loadWatched())
         acct = null; accountInfo = ""
         api = Api(a.server, a.user, a.pass)
     }
@@ -219,6 +222,7 @@ object App {
         activeId = store.activeId
         favs.addAll(store.loadFavs())
         resume.addAll(store.loadResume())
+        watched.clear(); watched.addAll(store.loadWatched())
         locked.addAll(store.loadLocked())
         order.putAll(store.loadOrder())
         pinSet = store.pinHash.isNotBlank()
@@ -237,6 +241,9 @@ object App {
         store.saveFavs(favs)
     }
 
+    val watched = mutableStateListOf<String>()
+    fun isWatched(key: String) = watched.contains(key)
+    fun markWatched(key: String) { if (!watched.contains(key)) { watched.add(key); store.saveWatched(watched.toSet()) } }
     fun resumePos(key: String): Long = resume.firstOrNull { it.req.key == key }?.pos ?: 0L
 
     fun saveProgress(req: PlayReq, pos: Long, dur: Long) {
@@ -244,6 +251,7 @@ object App {
         val ix = resume.indexOfFirst { it.req.key == req.key }
         if (ix >= 0) resume.removeAt(ix)
         val finished = dur > 0 && pos > dur * 95 / 100
+        if (finished && req.key.startsWith("ep:")) markWatched(req.key)
         if (!finished && pos > 5000) resume.add(0, Resume(req, pos, dur))
         while (resume.size > 20) resume.removeAt(resume.size - 1)
         store.saveResume(resume)

@@ -1,5 +1,6 @@
 package com.salimtv.app
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clipToBounds
@@ -582,7 +583,7 @@ fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) ->
             else {
                 val cur = season ?: d.seasons.keys.firstOrNull() ?: 1
                 val flat = d.seasons.toSortedMap().flatMap { it.value }
-                Text(item.name, color = Color.White, fontSize = 22.sp)
+                MarqueeText(item.name, true, Color.White, 22.sp, modifier = Modifier.fillMaxWidth())
                 if (d.plot.isNotBlank()) Text(d.plot, color = Color.Gray, fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(d.seasons.keys.toList()) { s ->
@@ -590,21 +591,58 @@ fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) ->
                     }
                 }
                 val eps = d.seasons[cur].orEmpty()
-                LazyColumn(Modifier.fillMaxSize(), state = ScrollMem.list("detail-" + item.kind + item.id), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(eps, key = { it.id }) { e ->
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .tvClick(scr, "e${e.id}", autoFocus = e == eps.firstOrNull()) {
+                val sctx = androidx.compose.ui.platform.LocalContext.current
+                val sc = uiScale(sctx)
+                val land = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                val cols = if (isPhone(sctx) && !land) 3 else 5
+                // last episode touched (in progress or finished) in the whole series
+                val lastIdx = flat.indexOfLast { x -> App.isWatched("ep:${x.id}") || App.resumePos("ep:${x.id}") > 0 }
+                val inProg = lastIdx >= 0 && App.resumePos("ep:${flat[lastIdx].id}") > 0
+                val focusId = if (lastIdx < 0) eps.firstOrNull()?.id else (if (inProg) flat[lastIdx] else flat[(lastIdx + 1).coerceAtMost(flat.lastIndex)]).id
+                val gstate = ScrollMem.grid("eps-" + item.id + "-" + cur)
+                LaunchedEffect(cur, focusId) {
+                    val ix = eps.indexOfFirst { it.id == focusId }
+                    if (ix >= 0) gstate.scrollToItem((ix / cols) * cols)
+                }
+                if (lastIdx >= 0) {
+                    val ce = flat.getOrNull(if (inProg) lastIdx else (lastIdx + 1).coerceAtMost(flat.lastIndex))
+                    if (ce != null) Btn("▶ " + tr("كمّل حلقة ", "Continue episode ") + ce.num, scr, "continue") {
+                        val reqs = flat.map { x -> PlayReq(api.episodeUrl(x.id, x.ext), "${item.name} S${x.season}E${x.num}", "ep:${x.id}", false, item.icon, startMs = App.resumePos("ep:${x.id}")) }
+                        onPlay(reqs, flat.indexOfFirst { it.id == ce.id }.coerceAtLeast(0))
+                    }
+                }
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                    state = gstate, columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
+                    modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    gridItems(eps, key = { it.id }) { e ->
+                        val key = "ep:${e.id}"
+                        val gi = flat.indexOfFirst { it.id == e.id }
+                        val prog = App.resumePos(key)
+                        val isCur = e.id == focusId
+                        val done = App.isWatched(key) || (lastIdx >= 0 && gi in 0 until lastIdx)
+                        val shape = RoundedCornerShape(12.dp)
+                        val frac = App.resume.firstOrNull { it.req.key == key }?.let { r -> if (r.dur > 0) (r.pos.toFloat() / r.dur).coerceIn(0f, 1f) else 0f } ?: 0f
+                        Box(
+                            Modifier.fillMaxWidth().height((70 * sc).dp)
+                                .tvClick(scr, "e${e.id}", autoFocus = e.id == focusId, shape = shape) {
                                     val reqs = flat.map { x ->
                                         PlayReq(api.episodeUrl(x.id, x.ext), "${item.name} S${x.season}E${x.num}", "ep:${x.id}", false, item.icon, startMs = App.resumePos("ep:${x.id}"))
                                     }
-                                    onPlay(reqs, flat.indexOfFirst { it.id == e.id }.coerceAtLeast(0))
+                                    onPlay(reqs, gi.coerceAtLeast(0))
                                 }
-                                .background(CardBg).padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                .background(Brush.verticalGradient(if (isCur && prog > 0) listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0)) else listOf(Color(0xFF222B44), Color(0xFF171D29))), shape)
+                                .padding(horizontal = 6.dp, vertical = 8.dp)
                         ) {
-                            Text("E${e.num}", color = Gold, fontSize = 16.sp)
-                            Text(e.title.ifBlank { tr("حلقة ", "Episode ") + e.num }, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val label = tr("حلقة ", "Episode ") + e.num + (if (e.title.isNotBlank() && e.title.trim() != (tr("حلقة ", "Episode ") + e.num).trim()) " - " + e.title.trim() else "")
+                            Column(Modifier.align(Alignment.Center).fillMaxWidth().then(if (done) Modifier.alpha(0.6f) else Modifier), horizontalAlignment = Alignment.CenterHorizontally) {
+                                MarqueeText(label, true, Color.White, (12 * sc).sp, FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
+                            }
+                            if (done) Text("✓", color = Color(0xFF3DDC84), fontSize = (15 * sc).sp, fontWeight = FontWeight.Black, modifier = Modifier.align(Alignment.TopStart))
+                            if (frac > 0f && !done) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(Color(0x44FFFFFF), RoundedCornerShape(3.dp))) {
+                                Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(Gold, RoundedCornerShape(3.dp)))
+                            }
                         }
                     }
                 }
