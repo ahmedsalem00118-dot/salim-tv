@@ -127,7 +127,7 @@ class H(BaseHTTPRequestHandler):
             return self.wfile.write(b)
         if u.path.startswith(("/live/", "/movie/", "/series/")):
             self.send_response(302)
-            self.send_header("Location", "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8")
+            self.send_header("Location", "https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4" if u.path.startswith(("/movie/", "/series/")) else "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8")
             self.end_headers()
             return
         self.send_response(404)

@@ -42,16 +42,28 @@ shot u04-home-portrait
 tap_text "أفلام" && sleep 10
 shot u05-movies-portrait
 tap_text "☰" && sleep 3
-shot u06-categories-drawer
+shot u06-categories-drawer-overlay
 tap_text "ENGLISH" ; sleep 4
 shot u06b-after-category
 adb shell input tap 55 250; sleep 8
 shot u07-detail
-tap_text "تشغيل" || adb shell input tap 160 400; sleep 10
-shot u08-player
+tap_text "تشغيل" || adb shell input tap 160 400; sleep 25
 adb shell input tap 160 300; sleep 2
-shot u08b-player-controls
-adb shell input tap 160 300; sleep 2
-shot u08c-player-controls-2
+shot u08-player-controls
+adb shell input swipe 250 420 250 250 300; shot u08b-swipe-right-volume
+sleep 3
+adb shell input swipe 70 420 70 250 300; shot u08c-swipe-left-brightness
+sleep 3
+tap_text "⏲"; sleep 1
+shot u08d-sleep-timer
+tap_text "🔒"; sleep 2
+shot u08e-locked
+adb shell input tap 160 300; sleep 1
+shot u08f-locked-tap-shows-unlock
+tap_text "🔓"; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 3
+shot u09-back-to-detail
+tap_text "تشغيل" || adb shell input tap 160 400; sleep 6
+shot u10-resume-dialog
 adb logcat -d -t 3000 > shots-out/logcat.txt || true
 grep -E "FATAL EXCEPTION" shots-out/logcat.txt | head -5 || true
