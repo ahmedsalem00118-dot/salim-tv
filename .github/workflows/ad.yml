@@ -1,0 +1,46 @@
+name: ad-shots
+on:
+  push:
+    branches: [v2.14-ui]
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download 2.14 APK (latest SalimTV-2.14 artifact)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          AID=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/ahmedsalem00118-dot/salim-tv/actions/artifacts?name=SalimTV-2.14&per_page=1" | jq -r '.artifacts[0].id')
+          echo "artifact=$AID"
+          curl -sL -H "Authorization: Bearer $GH_TOKEN" -o apk.zip "https://api.github.com/repos/ahmedsalem00118-dot/salim-tv/actions/artifacts/$AID/zip"
+          unzip -o apk.zip
+          ls -la *.apk
+          mv *.apk app.apk
+      - name: Start mock Xtream server
+        run: |
+          python3 shots/mock.py & echo $! > mock.pid
+          sleep 1
+          curl -s "http://127.0.0.1:8080/player_api.php?username=demo&password=demo" | head -c 200
+      - name: Enable KVM (ubuntu)
+        run: |
+          sudo groupadd -r kvm || true
+          sudo gpasswd -a $USER kvm || true
+          sudo chmod 666 /dev/kvm
+      - name: Run emulator and capture ad screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          emulator-boot-timeout: 1500
+          disable-linux-hw-accel: false
+          script: bash shots/ad.sh
+      - name: Upload screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: ad-shots-2.14
+          path: shots-out/
