@@ -237,6 +237,8 @@ object App {
         store.saveFavs(favs)
     }
 
+    fun resumePos(key: String): Long = resume.firstOrNull { it.req.key == key }?.pos ?: 0L
+
     fun saveProgress(req: PlayReq, pos: Long, dur: Long) {
         if (req.live) return
         val ix = resume.indexOfFirst { it.req.key == req.key }

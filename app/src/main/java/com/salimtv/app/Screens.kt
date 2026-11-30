@@ -568,7 +568,7 @@ fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) ->
                     if (info.plot.isNotBlank()) Text(info.plot, color = Color.White, fontSize = 15.sp)
                     Btn(tr("تشغيل", "Play"), scr, "play", autoFocus = true) {
                         val ext = info.ext.ifBlank { item.ext.ifBlank { "mp4" } }
-                        onPlay(listOf(PlayReq(api.movieUrl(item.id, ext), item.name, "vod:${item.id}", false, item.icon)), 0)
+                        onPlay(listOf(PlayReq(api.movieUrl(item.id, ext), item.name, "vod:${item.id}", false, item.icon, startMs = App.resumePos("vod:${item.id}"))), 0)
                     }
                 }
             }
@@ -596,7 +596,7 @@ fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) ->
                             Modifier.fillMaxWidth()
                                 .tvClick(scr, "e${e.id}", autoFocus = e == eps.firstOrNull()) {
                                     val reqs = flat.map { x ->
-                                        PlayReq(api.episodeUrl(x.id, x.ext), "${item.name} S${x.season}E${x.num}", "ep:${x.id}", false, item.icon)
+                                        PlayReq(api.episodeUrl(x.id, x.ext), "${item.name} S${x.season}E${x.num}", "ep:${x.id}", false, item.icon, startMs = App.resumePos("ep:${x.id}"))
                                     }
                                     onPlay(reqs, flat.indexOfFirst { it.id == e.id }.coerceAtLeast(0))
                                 }

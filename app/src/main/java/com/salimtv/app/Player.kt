@@ -93,6 +93,8 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
     var msg by remember { mutableStateOf<String?>(null) }
     var reconnectMsg by remember { mutableStateOf<String?>(null) }
     var reconnectTry by remember { mutableIntStateOf(0) }
+    val barScroll = rememberScrollState()
+    LaunchedEffect(barScroll.value) { touch++ }
     var sleepMin by remember { mutableIntStateOf(0) }
     var locked by remember { mutableStateOf(false) }
     var lockHint by remember { mutableIntStateOf(0) }
@@ -311,7 +313,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                                 val cur = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
                                 val nv = (cur + (acc * mx).toInt()).coerceIn(0, mx)
                                 am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, nv, 0)
-                                msg = tr("الصوت ", "Volume ") + (nv * 100 / mx) + "%"; acc = 0f
+                                msg = tr("الصوت ", "Volume ") + "\u200F" + (nv * 100 / mx) + "%"; acc = 0f
                             }
                         } else {
                             findAct(ctx)?.let { a ->
@@ -319,7 +321,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                                 val cur = if (lp.screenBrightness < 0) 0.5f else lp.screenBrightness
                                 val nb = (cur + acc * 0.5f).coerceIn(0.02f, 1f)
                                 lp.screenBrightness = nb; a.window.attributes = lp
-                                msg = tr("السطوع ", "Brightness ") + (nb * 100).toInt() + "%"; acc = 0f
+                                msg = tr("السطوع ", "Brightness ") + "\u200F" + (nb * 100).toInt() + "%"; acc = 0f
                             }
                         }
                     }
@@ -379,7 +381,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                             Text(fmtTime(dur), color = Color.White, fontSize = (12 * sc).sp)
                         }
                     } else Text("LIVE", color = Gold, fontSize = (13 * sc).sp)
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy((8 * sc).dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(barScroll), horizontalArrangement = Arrangement.spacedBy((8 * sc).dp), verticalAlignment = Alignment.CenterVertically) {
                         if (queue.size > 1 && idx > 0) PBtn(if (isEp) tr("⏮ الحلقة السابقة", "⏮ Previous episode") else "⏮", "prev", sc) { goPrev() }
                         // Live: back 10s only when the stream really keeps a buffer (seekable)
                         if (!req.live || player.isCurrentMediaItemSeekable) PBtn("⏪ 10", "back10", sc) { if (req.live) { player.seekTo((player.currentPosition - 10000).coerceAtLeast(0)); touch++ } else seekBy(-10000) }
