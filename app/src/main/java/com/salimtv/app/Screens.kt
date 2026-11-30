@@ -1,5 +1,7 @@
 package com.salimtv.app
 
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
@@ -250,7 +252,7 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
         LaunchedEffect(selected) { showCats = false }
         Column(Modifier.fillMaxSize().background(Bg)) {
             // top bar
-            Row(Modifier.fillMaxWidth().height(56.dp).background(ChipBg).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().height(if (phoneUi) 42.dp else 56.dp).background(ChipBg).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 // 2.14: section-category search + reorder live here, opposite the lens
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (phoneUi && portraitUi) Text("☰", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
@@ -283,7 +285,11 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                 }
             } else Row(Modifier.fillMaxSize()) {
                 // sidebar
-                Column((if (phoneUi && portraitUi) (if (showCats) Modifier.fillMaxHeight().fillMaxWidth(0.55f) else Modifier.fillMaxHeight().width(0.dp))
+                Column((if (phoneUi && portraitUi) (if (showCats) Modifier.zIndex(1f).layout { m, c ->
+                            val w = 230.dp.roundToPx()
+                            val p = m.measure(androidx.compose.ui.unit.Constraints.fixed(w, c.maxHeight))
+                            layout(0, c.maxHeight) { p.placeRelative(0, 0) }
+                        } else Modifier.fillMaxHeight().width(0.dp))
                        else if (phoneUi) Modifier.fillMaxHeight().fillMaxWidth(0.28f).widthIn(min = 150.dp)
                        else Modifier.fillMaxHeight().fillMaxWidth(0.32f).widthIn(min = 140.dp, max = 480.dp)).clipToBounds().background(sideBg)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).background(ChipBg, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),

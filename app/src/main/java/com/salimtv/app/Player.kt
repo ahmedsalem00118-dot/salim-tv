@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -92,6 +93,15 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
     var msg by remember { mutableStateOf<String?>(null) }
     var reconnectMsg by remember { mutableStateOf<String?>(null) }
     var reconnectTry by remember { mutableIntStateOf(0) }
+    var sleepMin by remember { mutableIntStateOf(0) }
+    var locked by remember { mutableStateOf(false) }
+    var lockHint by remember { mutableIntStateOf(0) }
+    var speedIdx by remember(idx) { mutableIntStateOf(2) }
+    val speeds = remember { floatArrayOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f) }
+    var resumeAsk by remember(idx) { mutableStateOf(req.startMs > 5000 && !req.live) }
+    var favTick by remember { mutableIntStateOf(0) }
+    val resumeHold = remember { booleanArrayOf(false) }
+    resumeHold[0] = resumeAsk
     val reconnectJob = remember { arrayOf<Job?>(null) }
     val stableJob = remember { arrayOf<Job?>(null) }
     val scope = rememberCoroutineScope()
@@ -181,7 +191,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             findAct(ctx)?.requestedOrientation = restOrientation(ctx); App.playerActive = false; App.playerPlaying = false; App.pipPause = null; App.inPip = false
             runCatching { ctx.unregisterReceiver(rcv) }
             val d = player.duration
-            App.saveProgress(reqS.value, player.currentPosition, if (d == C.TIME_UNSET) 0 else d)
+            if (!resumeHold[0]) App.saveProgress(reqS.value, player.currentPosition, if (d == C.TIME_UNSET) 0 else d)
             player.removeListener(l)
             player.release()
         }
@@ -192,9 +202,9 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
         val url = if (useAlt && req.altUrl != null) req.altUrl else req.url
         error = null
         player.setMediaItem(MediaItem.fromUri(url))
-        if (req.startMs > 0 && !req.live) player.seekTo(req.startMs)
+        player.setPlaybackSpeed(1f)
         player.prepare()
-        player.playWhenReady = true
+        player.playWhenReady = !resumeAsk
     }
     LaunchedEffect(Unit) {
         var tick = 0
@@ -203,12 +213,16 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             val d = player.duration
             dur = if (d == C.TIME_UNSET || d < 0) 0 else d
             tick++
-            if (tick % 20 == 0 && !reqS.value.live) App.saveProgress(reqS.value, pos, dur)
+            if (tick % 20 == 0 && !reqS.value.live && !resumeHold[0]) App.saveProgress(reqS.value, pos, dur)
             delay(500)
         }
     }
     LaunchedEffect(controls, touch) { if (controls) { delay(5000); controls = false } }
     LaunchedEffect(msg) { if (msg != null) { delay(2000); msg = null } }
+    LaunchedEffect(sleepMin) {
+        if (sleepMin > 0) { delay(sleepMin * 60_000L); player.pause(); msg = tr("انتهى مؤقت النوم", "Sleep timer ended"); sleepMin = 0 }
+    }
+    LaunchedEffect(lockHint) { if (lockHint > 0) { delay(3000); lockHint = 0 } }
 
     val rootFocus = remember { FocusRequester() }
     val playFocus = remember { FocusRequester() }
@@ -230,7 +244,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
     fun goPrev() { if (idx > 0) { App.saveProgress(req, player.currentPosition, dur); idx -= 1; touch++ } }
     fun toggle() { if (player.isPlaying) player.pause() else player.play(); touch++ }
 
-    BackHandler { if (controls) controls = false else onClose() }
+    BackHandler { if (locked) lockHint++ else if (controls) controls = false else onClose() }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
@@ -280,8 +294,36 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                 Text(req.title, color = Color.White, fontSize = 22.sp)
             }
             // Mouse click or touch on the video toggles play/pause
-            if (!App.inPip) Box(Modifier.fillMaxSize().pointerInput(Unit) {
-                detectTapGestures(onTap = { toggle(); controls = true; touch++ })
+            if (!App.inPip) Box(Modifier.fillMaxSize().pointerInput(locked) {
+                detectTapGestures(onTap = { if (locked) lockHint++ else { toggle(); controls = true; touch++ } })
+            }.pointerInput(locked) {
+                if (!locked) {
+                    var right = false; var acc = 0f
+                    val am = ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+                    detectVerticalDragGestures(
+                        onDragStart = { o -> right = o.x > size.width / 2f; acc = 0f },
+                        onDragEnd = { acc = 0f }
+                    ) { _, dy ->
+                        acc += -dy / size.height * 1.2f
+                        if (right) {
+                            val mx = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+                            if (kotlin.math.abs(acc) * mx >= 1f) {
+                                val cur = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+                                val nv = (cur + (acc * mx).toInt()).coerceIn(0, mx)
+                                am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, nv, 0)
+                                msg = tr("الصوت ", "Volume ") + (nv * 100 / mx) + "%"; acc = 0f
+                            }
+                        } else {
+                            findAct(ctx)?.let { a ->
+                                val lp = a.window.attributes
+                                val cur = if (lp.screenBrightness < 0) 0.5f else lp.screenBrightness
+                                val nb = (cur + acc * 0.5f).coerceIn(0.02f, 1f)
+                                lp.screenBrightness = nb; a.window.attributes = lp
+                                msg = tr("السطوع ", "Brightness ") + (nb * 100).toInt() + "%"; acc = 0f
+                            }
+                        }
+                    }
+                }
             })
             if (buffering && error == null) {
                 Text(tr("جاري التحميل...", "Loading..."), color = Color.White, modifier = Modifier.align(Alignment.Center))
@@ -302,7 +344,18 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                 Text(it, color = Color.White, fontSize = 20.sp,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 40.dp).background(Color(0xAA000000), RoundedCornerShape(8.dp)).padding(12.dp))
             }
-            androidx.compose.animation.AnimatedVisibility(controls && !App.inPip, Modifier.align(Alignment.BottomCenter), enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))) {
+            if (locked && lockHint > 0) Box(Modifier.align(Alignment.CenterStart).padding(16.dp).size(56.dp).tvClick("player", "unlock", shape = RoundedCornerShape(50)) { locked = false; lockHint = 0 }
+                .background(Color(0xCC4A2D96), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("🔓", fontSize = 24.sp) }
+            if (resumeAsk) Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
+                Column(Modifier.background(Color(0xFF1C0F45), RoundedCornerShape(18.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(tr("كنت واقف عند ", "You stopped at ") + fmtTime(req.startMs), color = Color.White, fontSize = 16.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PBtn(tr("تابع المشاهدة", "Resume"), "resume", 1f) { resumeAsk = false; player.seekTo(req.startMs); player.play() }
+                        PBtn(tr("شاهد من البداية", "Start over"), "restart", 1f) { resumeAsk = false; player.seekTo(0); player.play() }
+                    }
+                }
+            }
+            androidx.compose.animation.AnimatedVisibility(controls && !locked && !resumeAsk && !App.inPip, Modifier.align(Alignment.BottomCenter), enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))) {
                 val dm = ctx.resources.displayMetrics
                 val sc = (minOf(dm.widthPixels, dm.heightPixels) / dm.density / 400f).coerceIn(0.7f, 1.3f)
                 Column(
@@ -344,12 +397,17 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                             val r = cycleSubs(player)
                             msg = if (r != null) tr("الترجمة: ", "Subtitles: ") + r else tr("الترجمة: إيقاف", "Subtitles: off")
                         }
+                        if (!req.live) PBtn(speeds[speedIdx].toString().removeSuffix(".0") + "x", "speed", sc) { speedIdx = (speedIdx + 1) % speeds.size; player.setPlaybackSpeed(speeds[speedIdx]); touch++ }
+                        PBtn(if (sleepMin > 0) "⏲ $sleepMin" else "⏲", "sleep", sc, round = sleepMin == 0) { sleepMin = when (sleepMin) { 0 -> 30; 30 -> 60; else -> 0 }; msg = if (sleepMin > 0) tr("مؤقت النوم ", "Sleep timer ") + sleepMin + tr(" دقيقة", " min") else tr("مؤقت النوم: إيقاف", "Sleep timer: off"); touch++ }
+                        PBtn("🔒", "lock", sc, round = true) { locked = true; controls = false; lockHint = 1 }
+                        val favItem = remember(idx) { when { req.key.startsWith("live:") -> Item("live", req.key.removePrefix("live:"), req.title, req.icon); req.key.startsWith("vod:") -> Item("vod", req.key.removePrefix("vod:"), req.title, req.icon); else -> null } }
+                        if (favItem != null) { val f = favTick >= 0 && App.isFav(favItem); PBtn(if (f) "★" else "☆", "fav", sc, round = true) { App.toggleFav(favItem); favTick++; touch++ } }
                         if (android.os.Build.VERSION.SDK_INT >= 26) PBtn("⧉", "pip", sc, round = true) { findAct(ctx)?.enterPip() }
                         PBtn("⟳", "rotate", sc, round = true) { findAct(ctx)?.let { toggleRotate(it) } }
                     }
                 }
             }
-            if (controls && !App.inPip) Box(Modifier.align(Alignment.TopStart).padding(12.dp).size(40.dp).tvClick("player", "close", shape = RoundedCornerShape(50)) { onClose() }
+            if (controls && !locked && !App.inPip) Box(Modifier.align(Alignment.TopStart).padding(12.dp).size(40.dp).tvClick("player", "close", shape = RoundedCornerShape(50)) { onClose() }
                 .background(Color(0x99000000), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("✕", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
         }
     }
@@ -357,7 +415,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
 
 
 @Composable
-private fun PBtn(text: String, key: String, sc: Float, round: Boolean = false, onClick: () -> Unit) {
+fun PBtn(text: String, key: String, sc: Float, round: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(if (round) 50 else 14)
     val h = (40 * sc).dp
     Box(
