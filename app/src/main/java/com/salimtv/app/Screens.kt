@@ -374,7 +374,7 @@ fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, focusFir
     val gland = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     LazyVerticalGrid(
         state = ScrollMem.grid("grid-$stateKey"),
-        columns = if (gph) GridCells.Fixed(if (gland) 6 else 3) else GridCells.Adaptive(if (kind == "live") 110.dp else 120.dp),
+        columns = if (gph) GridCells.Fixed(if (gland) 5 else 3) else GridCells.Adaptive(if (kind == "live") 110.dp else 120.dp),
         contentPadding = PaddingValues(if (gph) 8.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(if (gph) 7.dp else 10.dp),
         verticalArrangement = Arrangement.spacedBy(if (gph) 8.dp else 10.dp),
