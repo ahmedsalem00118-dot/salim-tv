@@ -64,7 +64,9 @@ KB=0
 if [ "$(stat -c%s /tmp/adbkb.apk 2>/dev/null || echo 0)" -gt 5000 ]; then
   KBOUT=$(adb install -r --bypass-low-target-sdk-block /tmp/adbkb.apk 2>&1)
   echo "adbkb install: $KBOUT"
-  echo "$KBOUT" | grep -q Success && adb shell ime set com.android.adbkeyboard/.AdbIME && KB=1
+  if echo "$KBOUT" | grep -q Success; then
+    KBIME=$(adb shell ime set com.android.adbkeyboard/.AdbIME 2>&1) && KB=1 || { echo "ime set failed: $KBIME"; adb shell ime list -s; }
+  fi
 fi
 echo "ADBKEYBOARD=$KB"
 
@@ -77,6 +79,8 @@ for i in 1 2 3 4; do
   ensure_app
   tap_text "أفلام" && sleep 16
   dump
+  CAT=$(python3 shots/pick.py /tmp/ui.xml "أفلام عربية" 1 | head -1)
+  if [ -n "$CAT" ]; then tap_text "$CAT" && sleep 5; dump; fi
   grep -q "نسخة كاملة" /tmp/ui.xml || { sleep 8; dump; }
   m=""
   while IFS= read -r t; do
