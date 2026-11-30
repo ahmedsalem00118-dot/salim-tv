@@ -170,9 +170,11 @@ fun WebLogo() {
             contentAlignment = Alignment.Center
         ) { Text("▶", color = Color(0xFF2F6BFF), fontSize = 16.sp, fontWeight = FontWeight.Black) }
         Column {
-            Row {
-                Text("SALIM", color = Color(0xFF2F6BFF), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                Text(" TV", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                Row {
+                    Text("SALIM", color = Color(0xFF2F6BFF), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(" TV", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                }
             }
             Text("SMART TV EDITION", color = Color(0xFF8B92A5), fontSize = 9.sp, letterSpacing = 1.sp)
         }
