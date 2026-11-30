@@ -1,5 +1,7 @@
 package com.salimtv.app
 
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -242,16 +244,23 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
         val selCount = when (selected) { "__fav" -> favList.size; "__cont" -> contList.size; else -> counts[selected] }
         val kindLabel = when (kind) { "live" -> tr("قناة", "channels"); "vod" -> tr("فيلم", "movies"); else -> tr("مسلسل", "series") }
         val sideBg = CardBg
+        val phoneUi = isPhone(androidx.compose.ui.platform.LocalContext.current)
+        val portraitUi = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+        var showCats by remember(kind) { mutableStateOf(false) }
+        LaunchedEffect(selected) { showCats = false }
         Column(Modifier.fillMaxSize().background(Bg)) {
             // top bar
             Row(Modifier.fillMaxWidth().height(56.dp).background(ChipBg).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 // 2.14: section-category search + reorder live here, opposite the lens
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (phoneUi && portraitUi) Text("☰", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.tvClick("cat-top-$kind", "cats", shape = RoundedCornerShape(10.dp)) { showCats = !showCats }
+                            .background(Brush.verticalGradient(listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0))), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
                     androidx.compose.foundation.text.BasicTextField(
                         catQ, { catQ = it }, singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(Gold),
-                        modifier = Modifier.width(150.dp).background(Color(0xFF141C40), RoundedCornerShape(10.dp)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
+                        modifier = Modifier.width(if (phoneUi) 110.dp else 150.dp).background(Color(0xFF141C40), RoundedCornerShape(10.dp)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
                         decorationBox = { inner -> Box { if (catQ.isEmpty()) Text("🔍 " + tr("بحث في الأقسام", "Search categories"), color = Color.Gray, fontSize = 12.sp); inner() } }
                     )
                     Text("↕", color = Color.White, fontSize = 16.sp, modifier = Modifier.tvClick("cat-top-$kind", "arrangebtn", shape = RoundedCornerShape(10.dp)) {
@@ -274,7 +283,9 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                 }
             } else Row(Modifier.fillMaxSize()) {
                 // sidebar
-                Column(Modifier.fillMaxHeight().fillMaxWidth(0.32f).widthIn(min = 140.dp, max = 480.dp).background(sideBg)) {
+                Column((if (phoneUi && portraitUi) (if (showCats) Modifier.fillMaxHeight().fillMaxWidth(0.55f) else Modifier.fillMaxHeight().width(0.dp))
+                       else if (phoneUi) Modifier.fillMaxHeight().fillMaxWidth(0.22f).widthIn(min = 110.dp)
+                       else Modifier.fillMaxHeight().fillMaxWidth(0.32f).widthIn(min = 140.dp, max = 480.dp)).clipToBounds().background(sideBg)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).background(ChipBg, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(kindLabel, color = Color.Gray, fontSize = 11.sp)
@@ -329,15 +340,17 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
 @Composable
 fun SideRow(label: String, count: String, selected: Boolean, screen: String, key: String, extFr: androidx.compose.ui.focus.FocusRequester? = null, onClick: () -> Unit) {
     var foc by remember { mutableStateOf(false) }
+    val ph = isPhone(androidx.compose.ui.platform.LocalContext.current)
+    val sc = uiScale(androidx.compose.ui.platform.LocalContext.current)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp).clip(RoundedCornerShape(10.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = if (ph) 2.dp else 1.dp).clip(RoundedCornerShape(10.dp))
             .tvClick(screen, key, shape = RoundedCornerShape(10.dp), onFocusChange = { foc = it }, extFr = extFr, onClick = onClick)
-            .background(if (selected) Orange else Color.Transparent)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .background(if (ph) Brush.verticalGradient(if (selected) listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0)) else listOf(Color(0xFF2A3350), Color(0xFF1A2036))) else Brush.verticalGradient(listOf(if (selected) Orange else Color.Transparent, if (selected) Orange else Color.Transparent)))
+            .padding(horizontal = if (ph) 8.dp else 12.dp, vertical = if (ph) 7.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        MarqueeText(label, foc, color = if (selected) OrangeText else Color.White, fontSize = 24.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-        if (count.isNotEmpty()) Text(count, color = if (selected) OrangeText else Color(0xFFB8BCC8), fontSize = 15.sp, fontFamily = Mono, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+        MarqueeText(label, foc || ph, color = if (selected && !ph) OrangeText else Color.White, fontSize = if (ph) (12 * sc).sp else 24.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
+        if (count.isNotEmpty()) Text(count, color = if (selected && !ph) OrangeText else Color(0xFFB8BCC8), fontSize = if (ph) (9 * sc).sp else 15.sp, fontFamily = Mono, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
@@ -356,12 +369,15 @@ fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, focusFir
     val edgeKey = if (LocalLayoutDirection.current == LayoutDirection.Rtl) Key.DirectionRight else Key.DirectionLeft
     // some servers list the same item twice; duplicate keys would crash the grid
     val uniq = remember(list) { if (list.size < 2) list else list.distinctBy { it.id } }
+    val gctx = androidx.compose.ui.platform.LocalContext.current
+    val gph = isPhone(gctx)
+    val gland = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     LazyVerticalGrid(
         state = ScrollMem.grid("grid-$stateKey"),
-        columns = GridCells.Adaptive(if (kind == "live") 110.dp else 120.dp),
-        contentPadding = PaddingValues(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        columns = if (gph) GridCells.Fixed(if (gland) 6 else 3) else GridCells.Adaptive(if (kind == "live") 110.dp else 120.dp),
+        contentPadding = PaddingValues(if (gph) 8.dp else 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (gph) 7.dp else 10.dp),
+        verticalArrangement = Arrangement.spacedBy(if (gph) 8.dp else 10.dp),
         modifier = Modifier.fillMaxSize().then(
             if (onEdgeEscape == null) Modifier
             else Modifier.onPreviewKeyEvent { ev ->

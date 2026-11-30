@@ -142,6 +142,8 @@ fun Poster(url: String?, modifier: Modifier = Modifier) {
 
 @Composable
 fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress: Float = 0f, width: Int = 130, extFr: FocusRequester? = null, onClick: () -> Unit) {
+    val pctx = androidx.compose.ui.platform.LocalContext.current
+    if (width >= 400 && isPhone(pctx)) { PhonePosterCard(item, screen, autoFocus, progress, extFr, uiScale(pctx), onClick); return }
     val shape = RoundedCornerShape(12.dp)
     val isLive = item.kind == "live" || item.kind == "radio"
     val rating = item.extra.toDoubleOrNull()?.takeIf { it > 0 && (item.kind == "vod" || item.kind == "series") }
@@ -310,3 +312,36 @@ fun RotateIconBtn(act: android.app.Activity?, modifier: Modifier = Modifier) {
 }
 
 fun activityOf(c: android.content.Context): android.app.Activity? { var x = c; while (x is android.content.ContextWrapper) { if (x is android.app.Activity) return x; x = x.baseContext }; return null }
+
+
+/** Text/size scale from the smallest screen dimension (400dp = 1.0). */
+fun uiScale(ctx: android.content.Context): Float {
+    val dm = ctx.resources.displayMetrics
+    return (minOf(dm.widthPixels, dm.heightPixels) / dm.density / 400f).coerceIn(0.75f, 1.4f)
+}
+
+@Composable
+private fun PhonePosterCard(item: Item, screen: String, autoFocus: Boolean, progress: Float, extFr: FocusRequester?, sc: Float, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    val isLive = item.kind == "live" || item.kind == "radio"
+    val rating = item.extra.toDoubleOrNull()?.takeIf { it > 0 && (item.kind == "vod" || item.kind == "series") }
+    var foc by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().tvClick(screen, item.kind + item.id, autoFocus, shape, extFr = extFr, onFocusChange = { foc = it }, onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().aspectRatio(if (isLive) 1.1f else 0.68f).clip(shape).background(if (isLive) CardBg else ChipBg)) {
+            if (!item.icon.isNullOrBlank()) {
+                AsyncImage(model = item.icon, contentDescription = null, contentScale = if (isLive) ContentScale.Fit else ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize().padding(if (isLive) 10.dp else 0.dp))
+            } else {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(when (item.kind) { "live" -> "📺"; "series" -> "🗂"; "radio" -> "📻"; else -> "🎬" }, fontSize = (18 * sc).sp)
+                }
+            }
+            if (rating != null) {
+                Text("★ " + String.format(java.util.Locale.US, "%.1f", rating.coerceAtMost(10.0)), color = Gold, fontSize = (9 * sc).sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp).background(Color(0xBB000000), RoundedCornerShape(5.dp)).padding(horizontal = 4.dp, vertical = 1.dp))
+            }
+            if (progress > 0f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(progress.coerceIn(0f, 1f)).height(3.dp).background(Gold))
+        }
+        MarqueeText(item.name, true, Color(0xFFDFE6F5), (10 * sc).sp, modifier = Modifier.fillMaxWidth().padding(top = 3.dp))
+    }
+}
