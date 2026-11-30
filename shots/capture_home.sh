@@ -1,3 +1,25 @@
+#!/usr/bin/env bash
+set -u
+mkdir -p shots-out
+adb wait-for-device
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
+adb install -r app.apk
+shot() { adb exec-out screencap -p > "shots-out/$1.png" && echo "captured $1"; }
+tap_text() {
+  local want="$1" tries=0 coords=""
+  while [ $tries -lt 4 ]; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    coords=$(python3 shots/tap.py /tmp/ui.xml "$want") && break
+    tries=$((tries + 1)); sleep 2
+  done
+  if [ -z "$coords" ]; then echo "TAP_MISS: $want"; return 1; fi
+  adb shell input tap $coords
+}
+field() { tap_text "$1" || return 1; sleep 1; adb shell input text "$2"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; }
+curl -s "http://127.0.0.1:8787/__mode?m=trial20"; echo
 launch() { adb shell am force-stop com.salimtv.app; adb shell am start -n com.salimtv.app/.MainActivity; sleep 15; }
 adb shell am start -n com.salimtv.app/.MainActivity
 sleep 15
