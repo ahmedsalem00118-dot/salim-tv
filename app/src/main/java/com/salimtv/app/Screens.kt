@@ -432,7 +432,7 @@ fun LiveList(list: List<Item>, onOpen: (Item) -> Unit) {
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Poster(ch.icon, Modifier.size(width = 64.dp, height = 40.dp))
-                        Text(ch.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        MarqueeText(ch.name, isPhone(androidx.compose.ui.platform.LocalContext.current), Color.White, 16.sp, FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     }
                     val fav = App.isFav(ch)
                     Box(
