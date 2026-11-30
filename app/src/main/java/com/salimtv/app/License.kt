@@ -160,7 +160,7 @@ fun TrialBanner() {
             .background(if (d <= 3) Color(0xFFB03A2E) else Color(0xFF1E5FA8)).padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(tr("تجربتك المجانية: باقي $d يوم", "Free trial: $d days left"), color = Color.White, fontSize = 14.sp)
+        Text(tr("تجربتك المجانية: باقي " + when { d == 1 -> "يوم واحد"; d == 2 -> "يومين"; d in 3..10 -> "$d أيام"; else -> "$d يوم" }, "Free trial: $d days left"), color = Color.White, fontSize = 14.sp)
         Btn(tr("تفعيل", "Activate"), "trial", "activate") { LicenseMgr.showEntry = true; LicenseMgr.error = "" }
     }
 }
