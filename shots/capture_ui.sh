@@ -56,15 +56,13 @@ adb shell input swipe 70 420 70 250 300; shot u08c-swipe-left-brightness
 sleep 3
 adb shell input swipe 250 590 40 590 300; sleep 1
 shot u08d-bar-scrolled
-tap_text "🔒"; sleep 2
+adb shell input tap 148 590; sleep 1
+shot u08d2-after-sleep-tap
+adb shell input tap 186 590; sleep 1
 shot u08e-locked
 adb shell input tap 160 300; sleep 1
 shot u08f-locked-tap-shows-unlock
-tap_text "🔓"; sleep 2
-adb shell input tap 160 300; sleep 1
-adb shell input swipe 250 590 40 590 300; sleep 1
-tap_text "⏲"; sleep 1
-shot u08g-sleep-timer
+adb shell input tap 40 320; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 3
 shot u09-back-to-detail
 tap_text "تشغيل" || adb shell input tap 160 400; sleep 6
