@@ -69,5 +69,15 @@ adb shell input keyevent KEYCODE_BACK; sleep 3
 shot u09-back-to-detail
 tap_text "تشغيل" || adb shell input tap 160 400; sleep 6
 shot u10-resume-dialog
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+tap_text "مسلسلات" && sleep 10
+adb shell input tap 55 250; sleep 8
+shot s01-series-detail-fresh
+tap_text "حلقة 3" ; sleep 15
+adb shell input keyevent KEYCODE_BACK; sleep 3
+shot s02-series-after-watching-ep3
+tap_text "⟳" ; sleep 4
+shot s03-series-other-orientation
 adb logcat -d -t 3000 > shots-out/logcat.txt || true
 grep -E "FATAL EXCEPTION" shots-out/logcat.txt | head -5 || true

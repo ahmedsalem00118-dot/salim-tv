@@ -113,7 +113,7 @@ class H(BaseHTTPRequestHandler):
                                    "movie_data": {"stream_id": 1, "name": "",
                                                   "container_extension": "mp4"}})
             if act == "get_series_info":
-                return self._json({"seasons": [], "info": {"plot": ""}, "episodes": {}})
+                return self._json({"seasons": [], "info": {"plot": "plot"}, "episodes": {"1": [{"id":"9001","episode_num":1,"title":"البداية","container_extension":"mp4","season":1,"info":{}},{"id":"9002","episode_num":2,"title":"الصفقة","container_extension":"mp4","season":1,"info":{}},{"id":"9003","episode_num":3,"title":"ليلة طويلة جدا في المدينة القديمة","container_extension":"mp4","season":1,"info":{}},{"id":"9004","episode_num":4,"title":"","container_extension":"mp4","season":1,"info":{}},{"id":"9005","episode_num":5,"title":"سر القصر","container_extension":"mp4","season":1,"info":{}},{"id":"9006","episode_num":6,"title":"العودة","container_extension":"mp4","season":1,"info":{}},{"id":"9007","episode_num":7,"title":"الحقيقة","container_extension":"mp4","season":1,"info":{}},{"id":"9008","episode_num":8,"title":"النهاية","container_extension":"mp4","season":1,"info":{}}]}})
             return self._json({})
         if u.path.startswith("/img/"):
             parts = u.path.strip("/").split("/")
