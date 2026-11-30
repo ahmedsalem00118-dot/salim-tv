@@ -59,13 +59,34 @@ shot u08cc-bar-cc
 adb shell input swipe 250 612 40 612 300; sleep 1
 shot u08d-bar-scrolled
 tap_text "⏲" ; sleep 1
-shot u08d2-after-sleep-tap
+shot u08d2-sleep-dialog
+tap_text "اكتب الدقائق" ; sleep 1
+adb shell input text 7; sleep 1
+tap_text "تشغيل" ; sleep 1
+shot u08d3-sleep-7min-set
 adb shell input tap 160 300; sleep 1
 adb shell input swipe 250 612 40 612 300; sleep 1
 tap_text "🔒" ; sleep 1
 shot u08e-locked
 adb shell input tap 160 300; sleep 1
 shot u08f-locked-tap-shows-unlock
+adb shell input tap 40 320; sleep 2
+# --- tap rule: bar visible -> first tap hides only; bar hidden -> tap pauses silently
+adb shell input tap 160 300; sleep 1
+shot t01-bar-visible
+adb shell input swipe 40 590 250 590 400; sleep 1
+shot t02-after-drag-seek-bar
+adb shell input tap 160 300; sleep 1
+shot t03-first-tap-hides-bar-only
+adb shell screencap -p /sdcard/t4.png; sleep 3; adb shell screencap -p /sdcard/t5.png
+adb shell md5sum /sdcard/t4.png /sdcard/t5.png | awk '{print "PLAYING-CHECK " $1}'
+adb shell input tap 160 300; sleep 2
+adb shell screencap -p /sdcard/t6.png; sleep 3; adb shell screencap -p /sdcard/t7.png
+adb shell md5sum /sdcard/t6.png /sdcard/t7.png | awk '{print "AFTER-TAP-CHECK " $1}'
+shot t04-after-second-tap-paused
+adb shell input tap 160 300; sleep 1
+adb shell input swipe 150 590 165 590 200; sleep 1
+shot t05-small-drag
 adb shell input tap 40 320; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 3
 shot u09-back-to-detail

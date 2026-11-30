@@ -97,6 +97,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
     val barScroll = rememberScrollState()
     LaunchedEffect(barScroll.value) { touch++ }
     var sleepMin by remember { mutableIntStateOf(0) }
+    var sleepDlg by remember { mutableStateOf(false) }
     var locked by remember { mutableStateOf(false) }
     var lockHint by remember { mutableIntStateOf(0) }
     var speedIdx by remember(idx) { mutableIntStateOf(2) }
@@ -298,7 +299,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             }
             // Mouse click or touch on the video toggles play/pause
             if (!App.inPip) Box(Modifier.fillMaxSize().pointerInput(locked) {
-                detectTapGestures(onTap = { if (locked) lockHint++ else { toggle(); controls = true; touch++ } })
+                detectTapGestures(onTap = { if (locked) lockHint++ else if (controls) controls = false else toggle() })
             }.pointerInput(locked) {
                 if (!locked) {
                     var right = false; var acc = 0f
@@ -347,6 +348,35 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                 Text(it, color = Color.White, fontSize = 20.sp,
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 40.dp).background(Color(0xAA000000), RoundedCornerShape(8.dp)).padding(12.dp))
             }
+            if (sleepDlg) {
+                var txt by remember { mutableStateOf(if (sleepMin > 0) sleepMin.toString() else "") }
+                androidx.compose.ui.window.Dialog(onDismissRequest = { sleepDlg = false }) {
+                    Column(Modifier.background(Color(0xFF1C0F45), RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(tr("مؤقت النوم (بالدقائق)", "Sleep timer (minutes)"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(15, 30, 60, 90).forEach { m ->
+                                Btn("$m", "sleepdlg", "p$m") { sleepMin = m; msg = tr("مؤقت النوم ", "Sleep timer ") + m + tr(" دقيقة", " min"); sleepDlg = false }
+                            }
+                        }
+                        androidx.compose.foundation.text.BasicTextField(
+                            txt, { v -> txt = v.filter { it.isDigit() }.take(4) }, singleLine = true,
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                            textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(Gold),
+                            modifier = Modifier.width(140.dp).background(Color(0xFF141C40), RoundedCornerShape(10.dp)).padding(10.dp),
+                            decorationBox = { inner -> Box(contentAlignment = Alignment.Center) { if (txt.isEmpty()) Text(tr("اكتب الدقائق", "Type minutes"), color = Color.Gray, fontSize = 14.sp); inner() } }
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Btn(tr("تشغيل", "Start"), "sleepdlg", "ok") {
+                                val m = txt.toIntOrNull() ?: 0
+                                if (m > 0) { sleepMin = m; msg = tr("مؤقت النوم ", "Sleep timer ") + m + tr(" دقيقة", " min") }
+                                sleepDlg = false
+                            }
+                            Btn(tr("إيقاف", "Off"), "sleepdlg", "off") { sleepMin = 0; msg = tr("مؤقت النوم: إيقاف", "Sleep timer: off"); sleepDlg = false }
+                        }
+                    }
+                }
+            }
             if (locked && lockHint > 0) Box(Modifier.align(Alignment.CenterStart).padding(16.dp).size(56.dp).tvClick("player", "unlock", shape = RoundedCornerShape(50)) { locked = false; lockHint = 0 }
                 .background(Color(0xCC4A2D96), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("🔓", fontSize = 24.sp) }
             if (resumeAsk) Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
@@ -362,22 +392,31 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                 val dm = ctx.resources.displayMetrics
                 val sc = (minOf(dm.widthPixels, dm.heightPixels) / dm.density / 400f).coerceIn(0.7f, 1.3f)
                 Column(
-                    Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF4A2D96), Color(0xFF1C0F45)))).padding((12 * sc).dp),
-                    verticalArrangement = Arrangement.spacedBy((8 * sc).dp)
+                    Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF4A2D96), Color(0xFF1C0F45)))).padding((8 * sc).dp),
+                    verticalArrangement = Arrangement.spacedBy((4 * sc).dp)
                 ) {
                     MarqueeText(req.title, true, Color.White, (16 * sc).sp)
                     if (!req.live) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(fmtTime(pos), color = Color.White, fontSize = (12 * sc).sp)
                             Box(
-                                Modifier.weight(1f).height((16 * sc).dp).pointerInput(dur) {
+                                Modifier.weight(1f).height((32 * sc).dp).pointerInput(dur) {
                                     detectTapGestures { o ->
-                                        if (dur > 0) { player.seekTo((o.x / size.width * dur).toLong()); touch++ }
+                                        if (dur > 0) { player.seekTo((o.x / size.width * dur).toLong().coerceIn(0L, dur)); touch++ }
                                     }
-                                }.background(Color(0x55FFFFFF), RoundedCornerShape(9.dp))
+                                }.pointerInput(dur) {
+                                    androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                                        onDragStart = { o -> if (dur > 0) { player.seekTo((o.x / size.width * dur).toLong().coerceIn(0L, dur)); touch++ } }
+                                    ) { change, _ ->
+                                        if (dur > 0) { player.seekTo((change.position.x / size.width * dur).toLong().coerceIn(0L, dur)); touch++ }
+                                    }
+                                },
+                                contentAlignment = Alignment.Center
                             ) {
-                                val f = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
-                                Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(Gold, RoundedCornerShape(9.dp)))
+                                Box(Modifier.fillMaxWidth().height((16 * sc).dp).background(Color(0x55FFFFFF), RoundedCornerShape(9.dp))) {
+                                    val f = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
+                                    Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(Gold, RoundedCornerShape(9.dp)))
+                                }
                             }
                             Text(fmtTime(dur), color = Color.White, fontSize = (12 * sc).sp)
                         }
@@ -401,7 +440,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                             msg = if (r != null) tr("الترجمة: ", "Subtitles: ") + r else tr("الترجمة: إيقاف", "Subtitles: off")
                         }
                         if (!req.live) PBtn(speeds[speedIdx].toString().removeSuffix(".0") + "x", "speed", sc) { speedIdx = (speedIdx + 1) % speeds.size; player.setPlaybackSpeed(speeds[speedIdx]); touch++ }
-                        PBtn(if (sleepMin > 0) "⏲ $sleepMin" else "⏲", "sleep", sc, round = sleepMin == 0) { sleepMin = when (sleepMin) { 0 -> 30; 30 -> 60; else -> 0 }; msg = if (sleepMin > 0) tr("مؤقت النوم ", "Sleep timer ") + sleepMin + tr(" دقيقة", " min") else tr("مؤقت النوم: إيقاف", "Sleep timer: off"); touch++ }
+                        PBtn(if (sleepMin > 0) "⏲ $sleepMin" else "⏲", "sleep", sc, round = sleepMin == 0) { sleepDlg = true; touch++ }
                         PBtn("🔒", "lock", sc, round = true) { locked = true; controls = false; lockHint = 1 }
                         val favItem = remember(idx) { when { req.key.startsWith("live:") -> Item("live", req.key.removePrefix("live:"), req.title, req.icon); req.key.startsWith("vod:") -> Item("vod", req.key.removePrefix("vod:"), req.title, req.icon); else -> null } }
                         if (favItem != null) { val f = favTick >= 0 && App.isFav(favItem); PBtn(if (f) "★" else "☆", "fav", sc, round = true) { App.toggleFav(favItem); favTick++; touch++ } }
@@ -420,7 +459,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
 @Composable
 fun PBtn(text: String, key: String, sc: Float, round: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(if (round) 50 else 14)
-    val h = (40 * sc).dp
+    val h = (34 * sc).dp
     Box(
         (if (round) Modifier.size(h) else Modifier.height(h).widthIn(min = (48 * sc).dp))
             .tvClick("player", key, false, shape, onClick = onClick)
@@ -437,7 +476,7 @@ fun PBtn(text: String, key: String, sc: Float, round: Boolean = false, onClick: 
 @Composable
 fun PFitBtn(sc: Float, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
-    val h = (40 * sc).dp
+    val h = (34 * sc).dp
     Box(
         Modifier.size(h).tvClick("player", "resize", false, shape, onClick = onClick)
             .background(Color(0xFF2C1670), shape).padding(bottom = 3.dp)
@@ -460,7 +499,7 @@ fun PFitBtn(sc: Float, onClick: () -> Unit) {
 @Composable
 fun PCcBtn(sc: Float, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
-    val h = (40 * sc).dp
+    val h = (34 * sc).dp
     Box(
         Modifier.size(h).tvClick("player", "subs", false, shape, onClick = onClick)
             .background(Color(0xFF2C1670), shape).padding(bottom = 3.dp)

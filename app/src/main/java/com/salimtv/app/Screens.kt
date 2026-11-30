@@ -269,6 +269,12 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                     Text("↕", color = Color.White, fontSize = 16.sp, modifier = Modifier.tvClick("cat-top-$kind", "arrangebtn", shape = RoundedCornerShape(10.dp)) {
                         App.arrange = ArrangeReq("cats:$kind", tr("ترتيب التصنيفات", "Reorder categories"), defaultCats.map { it.id to it.name })
                     }.background(Color(0xFF141C40)).padding(horizontal = 10.dp, vertical = 8.dp))
+                    if (!App.hiding && !isSpecial) {
+                        val hck = "cat:$kind:$selected"
+                        val hlk = App.isLocked(hck)
+                        Text(if (hlk) "🔓" else "🙈", fontSize = 16.sp, modifier = Modifier.tvClick("cat-top-$kind", "lockbtn", shape = RoundedCornerShape(10.dp)) { App.tryToggleLock(hck) }
+                            .background(Color(0xFF141C40), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 7.dp))
+                    }
                 }
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                     Text(selName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -302,15 +308,6 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                         items(shownCats, key = { it.id }) { c ->
                             val lk = App.isLocked("cat:$kind:${c.id}")
                             SideRow((if (lk) "🔒 " else "") + c.name, counts[c.id]?.toString() ?: "", c.id == selected, "cat-$kind", c.id, extFr = if (c.id == selected) selRowFr else null) { catSel[kind] = c.id; gridFocusReq++ }
-                        }
-                    }
-                    if (!App.hiding && !isSpecial) {
-                        val ck = "cat:$kind:$selected"
-                        val lk = App.isLocked(ck)
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
-                        Row(Modifier.fillMaxWidth().tvClick("cat-$kind", "lockbtn", shape = RoundedCornerShape(0.dp)) { App.tryToggleLock(ck) }.padding(horizontal = 12.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(if (lk) "🔓 " + tr("إظهار التصنيف", "Unhide category") else "🙈 " + tr("إخفاء التصنيف", "Hide category"), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -358,7 +355,7 @@ fun SideRow(label: String, count: String, selected: Boolean, screen: String, key
 }
 
 @Composable
-fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, focusFirstSignal: Int = 0, onEdgeEscape: (() -> Unit)? = null, onOpen: (Item) -> Unit) {
+fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, focusFirstSignal: Int = 0, onEdgeEscape: (() -> Unit)? = null, onNearEnd: (() -> Unit)? = null, onOpen: (Item) -> Unit) {
     val firstFr = remember { FocusRequester() }
     var handledSignal by remember(stateKey) { mutableStateOf(0) }
     LaunchedEffect(focusFirstSignal, list) {
@@ -375,8 +372,15 @@ fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, focusFir
     val gctx = androidx.compose.ui.platform.LocalContext.current
     val gph = isPhone(gctx)
     val gland = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val pgState = ScrollMem.grid("grid-$stateKey")
+    if (onNearEnd != null) {
+        LaunchedEffect(pgState, uniq.size) {
+            androidx.compose.runtime.snapshotFlow { pgState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+                .collect { last -> if (last >= uniq.size - 15) onNearEnd() }
+        }
+    }
     LazyVerticalGrid(
-        state = ScrollMem.grid("grid-$stateKey"),
+        state = pgState,
         columns = if (gph) GridCells.Fixed(if (gland) 5 else 3) else GridCells.Adaptive(if (kind == "live") 110.dp else 120.dp),
         contentPadding = PaddingValues(if (gph) 8.dp else 12.dp),
         horizontalArrangement = Arrangement.spacedBy(if (gph) 7.dp else 10.dp),
@@ -584,12 +588,8 @@ fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) ->
                 val cur = season ?: d.seasons.keys.firstOrNull() ?: 1
                 val flat = d.seasons.toSortedMap().flatMap { it.value }
                 MarqueeText(item.name, true, Color.White, 22.sp, modifier = Modifier.fillMaxWidth())
-                if (d.plot.isNotBlank()) Text(d.plot, color = Color.Gray, fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(d.seasons.keys.toList()) { s ->
-                        Chip(tr("الموسم $s", "Season $s"), s == cur, scr, "s$s") { season = s }
-                    }
-                }
+                val landPhone = isPhone(androidx.compose.ui.platform.LocalContext.current) && androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                if (d.plot.isNotBlank() && !landPhone) Text(d.plot, color = Color.Gray, fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 val eps = d.seasons[cur].orEmpty()
                 val sctx = androidx.compose.ui.platform.LocalContext.current
                 val sc = uiScale(sctx)
@@ -604,11 +604,18 @@ fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) ->
                     val ix = eps.indexOfFirst { it.id == focusId }
                     if (ix >= 0) gstate.scrollToItem((ix / cols) * cols)
                 }
-                if (lastIdx >= 0) {
-                    val ce = flat.getOrNull(if (inProg) lastIdx else (lastIdx + 1).coerceAtMost(flat.lastIndex))
-                    if (ce != null) Btn("▶ " + tr("كمّل حلقة ", "Continue episode ") + ce.num, scr, "continue") {
-                        val reqs = flat.map { x -> PlayReq(api.episodeUrl(x.id, x.ext), "${item.name} S${x.season}E${x.num}", "ep:${x.id}", false, item.icon, startMs = App.resumePos("ep:${x.id}")) }
-                        onPlay(reqs, flat.indexOfFirst { it.id == ce.id }.coerceAtLeast(0))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (lastIdx >= 0) {
+                        val ce = flat.getOrNull(if (inProg) lastIdx else (lastIdx + 1).coerceAtMost(flat.lastIndex))
+                        if (ce != null) Btn("▶ " + tr("متابعة مشاهدة", "Continue watching"), scr, "continue") {
+                            val reqs = flat.map { x -> PlayReq(api.episodeUrl(x.id, x.ext), "${item.name} S${x.season}E${x.num}", "ep:${x.id}", false, item.icon, startMs = App.resumePos("ep:${x.id}")) }
+                            onPlay(reqs, flat.indexOfFirst { it.id == ce.id }.coerceAtLeast(0))
+                        }
+                    }
+                    LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(d.seasons.keys.toList()) { s ->
+                            Chip(tr("الموسم $s", "Season $s"), s == cur, scr, "s$s") { season = s }
+                        }
                     }
                 }
                 androidx.compose.foundation.lazy.grid.LazyVerticalGrid(

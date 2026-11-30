@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main, release-2.12, v2.13-lists-remote, v2.14-ui, v2.15-trial, v2.16-sub-status]
+    branches: [main, release-2.12, v2.13-lists-remote, v2.14-ui, v2.15-trial, v2.16-sub-status, v2.18]
   workflow_dispatch:
 permissions:
   contents: write
@@ -38,7 +38,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SalimTV-2.16
+          name: SalimTV-2.18
           path: SalimTV.apk
       - name: Publish release
         if: github.ref == 'refs/heads/main'
@@ -46,4 +46,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --cleanup-tag -y || true
-          gh release create latest SalimTV.apk --title "Salim TV (latest) 2.16" --notes "2.16: Settings now has a Subscription status row (days left, or active until) and a button to enter the activation code. Nothing else changed. Rollback: tag android-v2.15 (then android-v2.14, android-v2.12). Build ${GITHUB_SHA::7}." --latest
+          gh release create latest SalimTV.apk --title "Salim TV (latest) 2.18" --notes "2.18: series button says متابعة مشاهدة, hide-category button next to the category search, manual sleep timer (presets or any minutes), tap hides the bar first then pauses, shorter player bar, draggable taller progress bar, landscape series grid fix. Rollback: tag android-v2.17 (then android-v2.16)." --latest
