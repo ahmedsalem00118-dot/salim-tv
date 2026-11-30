@@ -13,7 +13,7 @@ android {
         minSdk = 24
         targetSdk = if (play) 35 else 34
         versionCode = 27
-        versionName = "2.16"
+        versionName = "2.17"
         buildConfigField("String", "LICENSE_URL", "\"${(project.findProperty("licenseUrl") as String?) ?: "https://salimtv-license.ahmedsalem00118.workers.dev"}\"")
         buildConfigField("String", "LICENSE_PUB", "\"${(project.findProperty("licensePub") as String?) ?: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApqNyhW0KALEMItqm+i8DwSs4EweeektjDaxK8gJOZbMnjq6E77FzeFBRfQDU940ElLKWVcpFd3iGc9ixLSRmlD1qJ/EEHQa9KK0g7Rebk5GCCCWd1znsF5h1HFcoNAUUJVgAbS4KlqXhLL2D1qIdXiDEapguZ8ieFY6rJ6Wzx8WUGuDya7HkTklBPT9aH4jJuJGMnu+1kkyeZoe0gIO+hqYfLnBDuSMrj4X/sL8KFF4g4dyxW+c05MPVCrTdKatFooZoa1KBPSqHyUjvKShC5LDvNd+UzdUG3oSK8DZAcCjgxMh5kTTapkkc3gAveaslAqF+v3CPGKMNOCNwZmiO0QIDAQAB"}\"")
     }
