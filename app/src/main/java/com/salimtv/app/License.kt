@@ -219,3 +219,20 @@ fun LicenseGate() {
         }
     }
 }
+
+/** Always-visible Salim TV subscription line on Home, labelled so it is not confused with the IPTV provider line. */
+@Composable
+fun SalimSubCard() {
+    val st = LicenseMgr.status
+    if (st != LicenseMgr.S.Trial && st != LicenseMgr.S.Active) return
+    val d = LicenseMgr.daysLeft
+    val col = when { st == LicenseMgr.S.Trial && d <= 3 -> Color(0xFFE74C3C); st == LicenseMgr.S.Trial && d <= 7 -> Color(0xFFFFB020); else -> Color(0xFF2ECC71) }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).background(Color(0xFF141C40), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("●", color = col, fontSize = 14.sp)
+        Text(tr("اشتراك Salim TV", "Salim TV subscription"), color = Color.Gray, fontSize = 13.sp)
+        Text(LicenseMgr.statusLine(), color = Color.White, fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+    }
+}
