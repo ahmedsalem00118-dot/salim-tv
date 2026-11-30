@@ -56,9 +56,11 @@ adb shell input swipe 70 420 70 250 300; shot u08c-swipe-left-brightness
 sleep 3
 adb shell input swipe 250 612 40 612 300; sleep 1
 shot u08d-bar-scrolled
-adb shell input tap 148 612; sleep 1
+tap_text "⏲" ; sleep 1
 shot u08d2-after-sleep-tap
-adb shell input tap 186 612; sleep 1
+adb shell input tap 160 300; sleep 1
+adb shell input swipe 250 612 40 612 300; sleep 1
+tap_text "🔒" ; sleep 1
 shot u08e-locked
 adb shell input tap 160 300; sleep 1
 shot u08f-locked-tap-shows-unlock
@@ -75,6 +77,10 @@ shot s01-series-detail-fresh
 tap_text "حلقة 3" ; sleep 15
 adb shell input keyevent KEYCODE_BACK; sleep 3
 shot s02-series-after-watching-ep3
+adb shell input swipe 300 280 300 120 300; sleep 1
+shot s02b-scrolled
+adb shell input swipe 300 120 300 280 300; sleep 1
+shot s02c-up
 tap_text "⟳" ; sleep 4
 shot s03-series-other-orientation
 adb logcat -d -t 3000 > shots-out/logcat.txt || true
