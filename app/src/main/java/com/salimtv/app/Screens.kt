@@ -148,9 +148,10 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
                 }
             }
         }
+        item { SalimSubCard() }
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Column(Modifier.weight(1f)) { SalimSubCard(); SubscriptionCard() }
+                Box(Modifier.weight(1f)) { SubscriptionCard() }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.tvClick("home-add", "add", shape = RoundedCornerShape(50)) { App.showAccounts = true }.padding(8.dp)) {
                     Box(Modifier.size(48.dp).background(Color(0xFF141C40), RoundedCornerShape(50)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
                         Text("+", color = Color.White, fontSize = 24.sp)
