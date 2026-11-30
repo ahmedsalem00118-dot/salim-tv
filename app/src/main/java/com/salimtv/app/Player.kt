@@ -308,7 +308,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                     Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF4A2D96), Color(0xFF1C0F45)))).padding((12 * sc).dp),
                     verticalArrangement = Arrangement.spacedBy((8 * sc).dp)
                 ) {
-                    Text(req.title, color = Color.White, fontSize = (16 * sc).sp, maxLines = 1)
+                    MarqueeText(req.title, true, Color.White, (16 * sc).sp)
                     if (!req.live) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(fmtTime(pos), color = Color.White, fontSize = (12 * sc).sp)
