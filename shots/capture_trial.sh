@@ -32,7 +32,6 @@ tap_text "دخول" && sleep 20
 shot t01-home-trial-banner
 tap_text "تفعيل" && sleep 3
 shot t02-activate-screen
-adb shell input keyevent KEYCODE_BACK; sleep 1
 tap_text "XXXX-XXXX-XXXX" && sleep 1 && adb shell input text "WRONG-CODE-0000" && sleep 1 && adb shell input keyevent KEYCODE_BACK && sleep 1
 tap_text "تفعيل" && sleep 4
 shot t03-wrong-code
@@ -49,15 +48,11 @@ adb shell am start -n com.salimtv.app/.MainActivity
 sleep 10
 shot t05-trial-ended-lock
 # offline with a lock cached: server down
-adb shell settings put global airplane_mode_on 1
-adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state true
+pkill -f license_mock.js || true
 adb shell pm clear com.salimtv.app >/dev/null
 adb shell am start -n com.salimtv.app/.MainActivity
 sleep 10
 shot t06-first-launch-offline
-adb shell settings put global airplane_mode_on 0
-adb shell am broadcast -a android.intent.action.AIRPLANE_MODE --ez state false
-sleep 3
 adb logcat -d -t 3000 > shots-out/logcat.txt || true
 grep -E "FATAL EXCEPTION|AndroidRuntime" shots-out/logcat.txt | head -20 || true
 ls -la shots-out/

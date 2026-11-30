@@ -168,6 +168,7 @@ fun TrialBanner() {
 @Composable
 fun LicenseGate() {
     val st = LicenseMgr.status
+    androidx.activity.compose.BackHandler(enabled = LicenseMgr.showEntry && st != LicenseMgr.S.Locked) { LicenseMgr.showEntry = false }
     Column(
         Modifier.fillMaxSize().background(Bg).padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
