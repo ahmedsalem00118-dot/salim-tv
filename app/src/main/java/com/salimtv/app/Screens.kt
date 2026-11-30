@@ -284,7 +284,7 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
             } else Row(Modifier.fillMaxSize()) {
                 // sidebar
                 Column((if (phoneUi && portraitUi) (if (showCats) Modifier.fillMaxHeight().fillMaxWidth(0.55f) else Modifier.fillMaxHeight().width(0.dp))
-                       else if (phoneUi) Modifier.fillMaxHeight().fillMaxWidth(0.22f).widthIn(min = 110.dp)
+                       else if (phoneUi) Modifier.fillMaxHeight().fillMaxWidth(0.28f).widthIn(min = 150.dp)
                        else Modifier.fillMaxHeight().fillMaxWidth(0.32f).widthIn(min = 140.dp, max = 480.dp)).clipToBounds().background(sideBg)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).background(ChipBg, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween) {
