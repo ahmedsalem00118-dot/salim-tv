@@ -61,7 +61,7 @@ shot ad-01-home
 # Arabic-capable IME for the search shot (no on-screen keyboard UI)
 curl -sL -w "adbkb http %{http_code}\n" -o /tmp/adbkb.apk "https://github.com/senzhk/ADBKeyBoard/raw/master/ADBKeyboard.apk" || true
 KB=0
-if [ "$(stat -c%s /tmp/adbkb.apk 2>/dev/null || echo 0)" -gt 100000 ]; then
+if [ "$(stat -c%s /tmp/adbkb.apk 2>/dev/null || echo 0)" -gt 20000 ]; then
   KBOUT=$(adb install -r --bypass-low-target-sdk-block /tmp/adbkb.apk 2>&1)
   echo "adbkb install: $KBOUT"
   echo "$KBOUT" | grep -q Success && adb shell ime set com.android.adbkeyboard/.AdbIME && KB=1
@@ -70,16 +70,18 @@ echo "ADBKEYBOARD=$KB"
 
 # --- favorites prep: three distinct movies, re-picked fresh each round
 declare -A DONE
-for i in 1 2 3; do
+for i in 1 2 3 4; do
+  [ "${#DONE[@]}" -ge 3 ] && break
   ensure_app
-  tap_text "أفلام" && sleep 12
+  tap_text "أفلام" && sleep 16
   dump
+  grep -q "نسخة كاملة" /tmp/ui.xml || { sleep 8; dump; }
   m=""
   while IFS= read -r t; do
     [ -n "${DONE[$t]:-}" ] && continue
     m="$t"; break
   done < <(python3 shots/pick.py /tmp/ui.xml "نسخة كاملة" 6)
-  if [ -z "$m" ]; then echo "NO_MORE_MOVIES round $i"; break; fi
+  if [ -z "$m" ]; then echo "NO_MORE_MOVIES round $i"; cp /tmp/ui.xml "shots-out/debug-dump-round$i.xml"; continue; fi
   echo "fav pick: $m"
   if tap_text "$m"; then
     sleep 3
@@ -93,7 +95,7 @@ FIRST=""
 for k in "${!DONE[@]}"; do FIRST="$k"; break; done
 if [ -n "$FIRST" ]; then
   ensure_app
-  tap_text "أفلام" && sleep 12
+  tap_text "أفلام" && sleep 16
   if tap_text "$FIRST"; then
     sleep 3
     tap_text "تشغيل" && sleep 20
@@ -151,7 +153,9 @@ if ! tap_text "إنشاء رقم سري"; then
   adb shell input swipe 360 1300 360 500; sleep 2
   tap_text "إنشاء رقم سري" || true
 fi
-sleep 3
+sleep 2
+adb shell input keyevent KEYCODE_BACK
+sleep 2
 shot ad-05-pin-lock
 tap_text "إلغاء" || true
 
