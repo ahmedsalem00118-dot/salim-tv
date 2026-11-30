@@ -27,33 +27,31 @@ field "رابط السيرفر" "http://10.0.2.2:8080"
 field "اسم المستخدم" "demo"
 field "كلمة المرور" "demo"
 tap_text "دخول" && sleep 20
-shot u01-home-first
-adb shell dumpsys window | grep -i "mCurrentRotation\|cur=" | head -3 > shots-out/rotation.txt
-W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f1); H=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1 | cut -dx -f2)
-echo "size $W x $H" >> shots-out/rotation.txt
-tap_text "الأفلام" && sleep 12
-shot u02-movies-grid
+shot u01-home-landscape
+adb shell input swipe 320 280 320 60 300; sleep 2
+shot u01b-home-landscape-scrolled
+adb shell input swipe 320 60 320 280 300; sleep 1
+tap_text "أفلام" && sleep 12
+shot u02-movies-grid-landscape
 sleep 2
 shot u02b-movies-grid-2s-later
-tap_text "قنوات" ; sleep 1
+tap_text "⟳" ; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 3
-shot u03-after-back
 tap_text "⟳" && sleep 4
-shot u04-rotated
-tap_text "الأفلام" && sleep 10
-shot u05-movies-other-orientation
+shot u04-home-portrait
+tap_text "أفلام" && sleep 10
+shot u05-movies-portrait
 tap_text "☰" && sleep 3
 shot u06-categories-drawer
-adb shell input keyevent KEYCODE_BACK; sleep 2
-# play first poster
-adb shell input tap $((W/4)) $((H*45/100)); sleep 8
-shot u07-detail-or-player
-adb shell input tap $((W/2)) $((H/2)); sleep 2
-shot u08-player-controls
-adb shell input tap $((W/2)) $((H/2)); sleep 2
-shot u08b-player-controls-2
-adb shell input keyevent KEYCODE_BACK; sleep 2
-adb shell input keyevent KEYCODE_BACK; sleep 2
-shot u09-back
+tap_text "ENGLISH" ; sleep 4
+shot u06b-after-category
+adb shell input tap 55 250; sleep 8
+shot u07-detail
+tap_text "تشغيل" || adb shell input tap 160 400; sleep 10
+shot u08-player
+adb shell input tap 160 300; sleep 2
+shot u08b-player-controls
+adb shell input tap 160 300; sleep 2
+shot u08c-player-controls-2
 adb logcat -d -t 3000 > shots-out/logcat.txt || true
 grep -E "FATAL EXCEPTION" shots-out/logcat.txt | head -5 || true
