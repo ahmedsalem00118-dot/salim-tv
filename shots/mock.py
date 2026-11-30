@@ -133,8 +133,14 @@ class H(BaseHTTPRequestHandler):
             self.end_headers()
             return self.wfile.write(b)
         if u.path.startswith(("/live/", "/movie/", "/series/")):
+            # Match the requested container: HLS for live, a real MP4 for VOD
+            # (ExoPlayer picks its extractor from the requested extension).
+            if u.path.endswith(".m3u8"):
+                loc = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+            else:
+                loc = "https://storage.googleapis.com/exoplayer-test-media-0/BigBuckBunny_320x180.mp4"
             self.send_response(302)
-            self.send_header("Location", "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8")
+            self.send_header("Location", loc)
             self.end_headers()
             return
         self.send_response(404)

@@ -28,9 +28,12 @@ tap_text() {
   adb shell input tap $coords
 }
 
+# Cold start lands on home (saved account auto-logs in; state is on disk).
 ensure_app() {
-  dump
-  grep -q "الرئيسية" /tmp/ui.xml || { echo "APP_NOT_FOREGROUND, relaunching"; adb shell am start -n com.salimtv.app/.MainActivity; sleep 8; }
+  adb shell am force-stop com.salimtv.app
+  sleep 2
+  adb shell am start -n com.salimtv.app/.MainActivity >/dev/null
+  sleep 14
 }
 
 login_field() {
@@ -56,35 +59,55 @@ tap_text "دخول" && sleep 30
 shot ad-01-home
 
 # Arabic-capable IME for the search shot (no on-screen keyboard UI)
-curl -sL -o /tmp/adbkb.apk "https://github.com/senzhk/ADBKeyBoard/raw/master/ADBKeyboard.apk" || true
+curl -sL -w "adbkb http %{http_code}\n" -o /tmp/adbkb.apk "https://github.com/senzhk/ADBKeyBoard/raw/master/ADBKeyboard.apk" || true
 KB=0
-if [ "$(stat -c%s /tmp/adbkb.apk 2>/dev/null || echo 0)" -gt 100000 ] && adb install -r --bypass-low-target-sdk-block /tmp/adbkb.apk 2>&1 | grep -q Success; then
-  adb shell ime set com.android.adbkeyboard/.AdbIME && KB=1
+if [ "$(stat -c%s /tmp/adbkb.apk 2>/dev/null || echo 0)" -gt 100000 ]; then
+  KBOUT=$(adb install -r --bypass-low-target-sdk-block /tmp/adbkb.apk 2>&1)
+  echo "adbkb install: $KBOUT"
+  echo "$KBOUT" | grep -q Success && adb shell ime set com.android.adbkeyboard/.AdbIME && KB=1
 fi
 echo "ADBKEYBOARD=$KB"
 
-# --- favorites prep: favorite three movies, then play one 60s (continue watching)
-ensure_app
-tap_text "أفلام" && sleep 16
-dump
-mapfile -t MOVIES < <(python3 shots/pick.py /tmp/ui.xml "نسخة كاملة" 3)
-echo "picked ${#MOVIES[@]} movies"
-for m in "${MOVIES[@]}"; do
-  tap_text "$m" && sleep 3 && tap_text "أضف للمفضلة" && sleep 1 && tap_text "رجوع" && sleep 2
+# --- favorites prep: three distinct movies, re-picked fresh each round
+declare -A DONE
+for i in 1 2 3; do
+  ensure_app
+  tap_text "أفلام" && sleep 12
+  dump
+  m=""
+  while IFS= read -r t; do
+    [ -n "${DONE[$t]:-}" ] && continue
+    m="$t"; break
+  done < <(python3 shots/pick.py /tmp/ui.xml "نسخة كاملة" 6)
+  if [ -z "$m" ]; then echo "NO_MORE_MOVIES round $i"; break; fi
+  echo "fav pick: $m"
+  if tap_text "$m"; then
+    sleep 3
+    tap_text "أضف للمفضلة" && DONE[$m]=1
+    sleep 1
+  fi
 done
-if [ "${#MOVIES[@]}" -gt 0 ]; then
-  tap_text "${MOVIES[0]}" && sleep 3 && tap_text "تشغيل" && sleep 60
-  adb shell input keyevent KEYCODE_BACK; sleep 3
-  tap_text "رجوع" || true; sleep 2
+
+# --- continue watching: play the first favorite for 20s, then leave
+FIRST=""
+for k in "${!DONE[@]}"; do FIRST="$k"; break; done
+if [ -n "$FIRST" ]; then
+  ensure_app
+  tap_text "أفلام" && sleep 12
+  if tap_text "$FIRST"; then
+    sleep 3
+    tap_text "تشغيل" && sleep 20
+    adb shell input keyevent KEYCODE_BACK; sleep 3
+  fi
 fi
 
-# 3) favorites + continue watching: movies section with the favorites grid
+# 3) favorites + continue watching: movies section, favorites grid selected
 ensure_app
-tap_text "أفلام" && sleep 8
+tap_text "أفلام" && sleep 10
 tap_text "المفضلة" && sleep 4
 shot ad-03-favorites-continue
 
-# 2) categories with section search typed in Arabic
+# 2) categories with the section search focused (typed Arabic if the IME worked)
 ensure_app
 tap_text "مباشر" && sleep 10
 if [ "$KB" = 1 ]; then
@@ -100,18 +123,18 @@ shot ad-02-categories-search
 
 # 4) player with next/prev: series episode 2 of 3
 ensure_app
-tap_text "مسلسلات" && sleep 14
+tap_text "مسلسلات" && sleep 12
 dump
 SER=$(python3 shots/pick.py /tmp/ui.xml "مسلسل عربي رقم" 1 | head -1)
 echo "series: $SER"
 if [ -n "$SER" ]; then
-  tap_text "$SER" && sleep 6
-  tap_text "الحلقة الثانية" && sleep 22
-  adb shell input keyevent KEYCODE_DPAD_UP
-  sleep 1
-  shot ad-04-player
-  adb shell input keyevent KEYCODE_BACK; sleep 3
-  tap_text "رجوع" || true; sleep 2
+  if tap_text "$SER"; then
+    sleep 6
+    tap_text "الحلقة الثانية" && sleep 18
+    adb shell input keyevent KEYCODE_DPAD_UP
+    sleep 1
+    shot ad-04-player
+  fi
 else
   echo "NO_SERIES_FOUND"
 fi
@@ -131,6 +154,11 @@ fi
 sleep 3
 shot ad-05-pin-lock
 tap_text "إلغاء" || true
+
+# 1b) home again, later in the run: the weather pill has had time to load
+ensure_app
+sleep 4
+shot ad-01-home-late
 
 adb logcat -d -t 2000 > shots-out/logcat.txt || true
 grep -E "FATAL EXCEPTION|ANR in com.salimtv|OutOfMemory" shots-out/logcat.txt | head -10 || true
