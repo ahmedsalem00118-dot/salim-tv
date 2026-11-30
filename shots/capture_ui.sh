@@ -54,11 +54,11 @@ adb shell input swipe 250 420 250 250 300; shot u08b-swipe-right-volume
 sleep 3
 adb shell input swipe 70 420 70 250 300; shot u08c-swipe-left-brightness
 sleep 3
-adb shell input swipe 250 590 40 590 300; sleep 1
+adb shell input swipe 250 612 40 612 300; sleep 1
 shot u08d-bar-scrolled
-adb shell input tap 148 590; sleep 1
+adb shell input tap 148 612; sleep 1
 shot u08d2-after-sleep-tap
-adb shell input tap 186 590; sleep 1
+adb shell input tap 186 612; sleep 1
 shot u08e-locked
 adb shell input tap 160 300; sleep 1
 shot u08f-locked-tap-shows-unlock
@@ -70,7 +70,7 @@ shot u10-resume-dialog
 adb shell input keyevent KEYCODE_BACK; sleep 2
 adb shell input keyevent KEYCODE_BACK; sleep 2
 tap_text "مسلسلات" && sleep 10
-adb shell input tap 55 250; sleep 8
+tap_text "رقم 151" && sleep 8
 shot s01-series-detail-fresh
 tap_text "حلقة 3" ; sleep 15
 adb shell input keyevent KEYCODE_BACK; sleep 3
