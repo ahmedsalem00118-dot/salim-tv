@@ -12,6 +12,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -395,7 +396,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                         PBtn(tr("صوت", "Audio"), "audio", sc) {
                             msg = cycleAudio(player)?.let { tr("الصوت: ", "Audio: ") + it } ?: tr("لا يوجد صوت آخر", "No other audio")
                         }
-                        PBtn(tr("ترجمة", "Subs"), "subs", sc) {
+                        PCcBtn(sc) {
                             val r = cycleSubs(player)
                             msg = if (r != null) tr("الترجمة: ", "Subtitles: ") + r else tr("الترجمة: إيقاف", "Subtitles: off")
                         }
@@ -454,3 +455,22 @@ fun PFitBtn(sc: Float, onClick: () -> Unit) {
         }
     }
 }
+
+/** Round icon-only subtitles button: a "CC" caption box, same purple round style as PiP / fit. */
+@Composable
+fun PCcBtn(sc: Float, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    val h = (40 * sc).dp
+    Box(
+        Modifier.size(h).tvClick("player", "subs", false, shape, onClick = onClick)
+            .background(Color(0xFF2C1670), shape).padding(bottom = 3.dp)
+            .background(Brush.verticalGradient(listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0))), shape),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier.size((22 * sc).dp, (16 * sc).dp).androidx_border(),
+            contentAlignment = Alignment.Center
+        ) { Text("CC", color = Color.White, fontSize = (9 * sc).sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
+    }
+}
+private fun Modifier.androidx_border(): Modifier = this.then(Modifier.border(androidx.compose.foundation.BorderStroke(2.dp, Color.White), RoundedCornerShape(3.dp)))

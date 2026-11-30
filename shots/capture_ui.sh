@@ -54,6 +54,8 @@ adb shell input swipe 250 420 250 250 300; shot u08b-swipe-right-volume
 sleep 3
 adb shell input swipe 70 420 70 250 300; shot u08c-swipe-left-brightness
 sleep 3
+adb shell input swipe 250 612 150 612 300; sleep 1
+shot u08cc-bar-cc
 adb shell input swipe 250 612 40 612 300; sleep 1
 shot u08d-bar-scrolled
 tap_text "⏲" ; sleep 1
