@@ -391,7 +391,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                         if (!req.live) PBtn("10 ⏩", "fwd10", sc) { seekBy(10000) }
                         if (req.live && player.isCurrentMediaItemSeekable && player.isCurrentMediaItemDynamic && player.currentLiveOffset > 15000) PBtn("LIVE ●", "golive", sc) { player.seekToDefaultPosition(); touch++ }
                         if (queue.size > 1 && idx < queue.lastIndex) PBtn(if (isEp) tr("الحلقة التالية ⏭", "Next episode ⏭") else "⏭", "next", sc) { goNext() }
-                        PBtn(when (App.resize.value) { 1 -> tr("ملء", "Fill"); 2 -> tr("تكبير", "Zoom"); else -> tr("ضبط الصورة", "Fit") }, "resize", sc) { App.setResize((App.resize.value + 1) % 3); touch++ }
+                        PFitBtn(sc) { App.setResize((App.resize.value + 1) % 3); msg = when (App.resize.value) { 1 -> tr("ملء", "Fill"); 2 -> tr("تكبير", "Zoom"); else -> tr("ضبط الصورة", "Fit") }; touch++ }
                         PBtn(tr("صوت", "Audio"), "audio", sc) {
                             msg = cycleAudio(player)?.let { tr("الصوت: ", "Audio: ") + it } ?: tr("لا يوجد صوت آخر", "No other audio")
                         }
@@ -429,4 +429,28 @@ fun PBtn(text: String, key: String, sc: Float, round: Boolean = false, onClick: 
             .padding(horizontal = if (round) 0.dp else (14 * sc).dp),
         contentAlignment = Alignment.Center
     ) { Text(text, color = Color.White, fontSize = (15 * sc).sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+}
+
+
+/** Round icon-only button for picture fit: four corner brackets (screen frame), drawn so it never depends on a font glyph. */
+@Composable
+fun PFitBtn(sc: Float, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    val h = (40 * sc).dp
+    Box(
+        Modifier.size(h).tvClick("player", "resize", false, shape, onClick = onClick)
+            .background(Color(0xFF2C1670), shape).padding(bottom = 3.dp)
+            .background(Brush.verticalGradient(listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0))), shape),
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size((18 * sc).dp)) {
+            val w = size.width; val L = w * 0.38f; val sw = w * 0.12f
+            val c = Color.White
+            fun ln(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(c, androidx.compose.ui.geometry.Offset(x1, y1), androidx.compose.ui.geometry.Offset(x2, y2), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+            ln(sw/2, sw/2, L, sw/2); ln(sw/2, sw/2, sw/2, L)
+            ln(w - sw/2, sw/2, w - L, sw/2); ln(w - sw/2, sw/2, w - sw/2, L)
+            ln(sw/2, w - sw/2, L, w - sw/2); ln(sw/2, w - sw/2, sw/2, w - L)
+            ln(w - sw/2, w - sw/2, w - L, w - sw/2); ln(w - sw/2, w - sw/2, w - sw/2, w - L)
+        }
+    }
 }
