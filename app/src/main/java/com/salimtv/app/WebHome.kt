@@ -204,6 +204,7 @@ fun WebHeader(onSearch: () -> Unit) {
             Text(fmt("h:mm a", now), color = Color.White, fontSize = 17.sp, fontFamily = Mono, fontWeight = FontWeight.Bold)
             Text(fmt("EEEE، d MMMM", now), color = Color.Gray, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        RotateIconBtn(activityOf(LocalContext.current))
         Text("🔍", fontSize = 18.sp, modifier = Modifier.tvClick("home-top", "search", shape = RoundedCornerShape(50)) { onSearch() }.padding(8.dp))
         if (App.pinSet) {
             Text(if (App.unlocked) "🔓" else "🔒", fontSize = 18.sp, modifier = Modifier.tvClick("home-top", "lock", shape = RoundedCornerShape(50)) {

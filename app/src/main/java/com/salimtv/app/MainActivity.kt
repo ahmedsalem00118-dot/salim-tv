@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
             prev?.uncaughtException(th, err) ?: kotlin.system.exitProcess(2)
         }
         App.init(this)
+        requestedOrientation = restOrientation(this)
         LicenseMgr.start(this)
         setContent { SalimApp() }
     }

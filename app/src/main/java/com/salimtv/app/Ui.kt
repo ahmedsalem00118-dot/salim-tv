@@ -214,23 +214,24 @@ fun fmtTime(ms: Long): String {
 @Composable
 fun MenuTile(emoji: String, title: String, sub: String, accent: Color, dark: Color, screen: String, key: String, autoFocus: Boolean = false, modifier: Modifier = Modifier, count: String = "", onClick: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
+    val ph = isPhone(androidx.compose.ui.platform.LocalContext.current)
     Column(
         modifier
             .tvClick(screen, key, autoFocus, shape, onClick = onClick)
             .background(Brush.linearGradient(listOf(dark, accent)))
             .border(1.5.dp, accent.copy(alpha = 0.9f), shape)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(if (ph) 9.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (ph) 4.dp else 8.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Box(Modifier.size(44.dp).background(Color(0x33FFFFFF), RoundedCornerShape(12.dp)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                Text(emoji, fontSize = 22.sp)
+            Box(Modifier.size(if (ph) 30.dp else 44.dp).background(Color(0x33FFFFFF), RoundedCornerShape(12.dp)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                Text(emoji, fontSize = if (ph) 16.sp else 22.sp)
             }
             if (count.isNotEmpty()) Text(count, color = Gold, fontSize = 11.sp, fontFamily = Mono, fontWeight = FontWeight.Bold,
                 modifier = Modifier.background(Color(0x99000000), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp))
         }
-        Text(title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-        Text(sub, color = Color(0xCCFFFFFF), fontSize = 12.sp, maxLines = 1)
+        MarqueeText(title, ph, Color.White, if (ph) 17.sp else 26.sp, FontWeight.ExtraBold)
+        MarqueeText(sub, ph, Color(0xCCFFFFFF), if (ph) 10.sp else 12.sp)
     }
 }
 
@@ -283,3 +284,29 @@ fun MarqueeText(
         modifier = modifier.then(if (active) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 500) else Modifier)
     )
 }
+
+
+/** Phone = small screen and not a TV. Tablets and TVs keep the big layout. */
+fun isPhone(ctx: android.content.Context): Boolean {
+    val c = ctx.resources.configuration
+    val tv = (c.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+    return !tv && c.smallestScreenWidthDp < 600
+}
+
+fun toggleRotate(a: android.app.Activity) {
+    val land = a.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    a.requestedOrientation = if (land) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+}
+
+/** Orientation the app rests in: landscape on phones, system choice elsewhere. */
+fun restOrientation(ctx: android.content.Context): Int =
+    if (isPhone(ctx)) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+
+@Composable
+fun RotateIconBtn(act: android.app.Activity?, modifier: Modifier = Modifier) {
+    Box(modifier.size(38.dp).tvClick("home-top", "rotate", shape = RoundedCornerShape(50)) { act?.let { toggleRotate(it) } }
+        .background(Brush.verticalGradient(listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0))), RoundedCornerShape(50)),
+        contentAlignment = Alignment.Center) { Text("⟳", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+}
+
+fun activityOf(c: android.content.Context): android.app.Activity? { var x = c; while (x is android.content.ContextWrapper) { if (x is android.app.Activity) return x; x = x.baseContext }; return null }

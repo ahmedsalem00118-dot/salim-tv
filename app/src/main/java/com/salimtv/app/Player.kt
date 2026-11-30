@@ -8,6 +8,9 @@ import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -174,7 +177,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
         ContextCompat.registerReceiver(ctx, rcv, IntentFilter(MainActivity.PIP_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
         onDispose {
             reconnectJob[0]?.cancel(); stableJob[0]?.cancel()
-            findAct(ctx)?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED; App.playerActive = false; App.playerPlaying = false; App.pipPause = null; App.inPip = false
+            findAct(ctx)?.requestedOrientation = restOrientation(ctx); App.playerActive = false; App.playerPlaying = false; App.pipPause = null; App.inPip = false
             runCatching { ctx.unregisterReceiver(rcv) }
             val d = player.duration
             App.saveProgress(reqS.value, player.currentPosition, if (d == C.TIME_UNSET) 0 else d)
@@ -299,16 +302,18 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                     modifier = Modifier.align(Alignment.TopCenter).padding(top = 40.dp).background(Color(0xAA000000), RoundedCornerShape(8.dp)).padding(12.dp))
             }
             androidx.compose.animation.AnimatedVisibility(controls && !App.inPip, Modifier.align(Alignment.BottomCenter), enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))) {
+                val dm = ctx.resources.displayMetrics
+                val sc = (minOf(dm.widthPixels, dm.heightPixels) / dm.density / 400f).coerceIn(0.7f, 1.3f)
                 Column(
-                    Modifier.fillMaxWidth().background(Color(0xCC000000)).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF4A2D96), Color(0xFF1C0F45)))).padding((12 * sc).dp),
+                    verticalArrangement = Arrangement.spacedBy((8 * sc).dp)
                 ) {
-                    Text(req.title, color = Color.White, fontSize = 18.sp, maxLines = 1)
+                    Text(req.title, color = Color.White, fontSize = (16 * sc).sp, maxLines = 1)
                     if (!req.live) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(fmtTime(pos), color = Color.White, fontSize = 13.sp)
+                            Text(fmtTime(pos), color = Color.White, fontSize = (12 * sc).sp)
                             Box(
-                                Modifier.weight(1f).height(18.dp).pointerInput(dur) {
+                                Modifier.weight(1f).height((16 * sc).dp).pointerInput(dur) {
                                     detectTapGestures { o ->
                                         if (dur > 0) { player.seekTo((o.x / size.width * dur).toLong()); touch++ }
                                     }
@@ -317,36 +322,50 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                                 val f = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
                                 Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(Gold, RoundedCornerShape(9.dp)))
                             }
-                            Text(fmtTime(dur), color = Color.White, fontSize = 13.sp)
+                            Text(fmtTime(dur), color = Color.White, fontSize = (12 * sc).sp)
                         }
-                    } else Text("LIVE", color = Gold, fontSize = 14.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (queue.size > 1 && idx > 0) Btn(if (isEp) tr("⏮ الحلقة السابقة", "⏮ Previous episode") else "⏮", "player", "prev") { goPrev() }
-                        if (!req.live) Btn("-10s", "player", "back10") { seekBy(-10000) }
+                    } else Text("LIVE", color = Gold, fontSize = (13 * sc).sp)
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy((8 * sc).dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (queue.size > 1 && idx > 0) PBtn(if (isEp) tr("⏮ الحلقة السابقة", "⏮ Previous episode") else "⏮", "prev", sc) { goPrev() }
+                        // Live: back 10s only when the stream really keeps a buffer (seekable)
+                        if (!req.live || player.isCurrentMediaItemSeekable) PBtn("⏪ 10", "back10", sc) { if (req.live) { player.seekTo((player.currentPosition - 10000).coerceAtLeast(0)); touch++ } else seekBy(-10000) }
                         Box(Modifier.focusRequester(playFocus)) {
-                            Btn(if (playing) "⏸" else "▶", "player", "pp") { toggle() }
+                            PBtn(if (playing) "⏸" else "▶", "pp", sc) { toggle() }
                         }
-                        if (!req.live) Btn("+10s", "player", "fwd10") { seekBy(10000) }
-                        if (queue.size > 1 && idx < queue.lastIndex) Btn(if (isEp) tr("الحلقة التالية ⏭", "Next episode ⏭") else "⏭", "player", "next") { goNext() }
-                        Btn(when (App.resize.value) { 1 -> tr("ملء", "Fill"); 2 -> tr("تكبير", "Zoom"); else -> tr("احتواء", "Fit") }, "player", "resize") { App.setResize((App.resize.value + 1) % 3); touch++ }
-                        Btn(tr("صوت", "Audio"), "player", "audio") {
+                        if (!req.live) PBtn("10 ⏩", "fwd10", sc) { seekBy(10000) }
+                        if (req.live && player.isCurrentMediaItemSeekable && player.isCurrentMediaItemDynamic && player.currentLiveOffset > 15000) PBtn("LIVE ●", "golive", sc) { player.seekToDefaultPosition(); touch++ }
+                        if (queue.size > 1 && idx < queue.lastIndex) PBtn(if (isEp) tr("الحلقة التالية ⏭", "Next episode ⏭") else "⏭", "next", sc) { goNext() }
+                        PBtn(when (App.resize.value) { 1 -> tr("ملء", "Fill"); 2 -> tr("تكبير", "Zoom"); else -> tr("ضبط الصورة", "Fit") }, "resize", sc) { App.setResize((App.resize.value + 1) % 3); touch++ }
+                        PBtn(tr("صوت", "Audio"), "audio", sc) {
                             msg = cycleAudio(player)?.let { tr("الصوت: ", "Audio: ") + it } ?: tr("لا يوجد صوت آخر", "No other audio")
                         }
-                        Btn(tr("ترجمة", "Subs"), "player", "subs") {
+                        PBtn(tr("ترجمة", "Subs"), "subs", sc) {
                             val r = cycleSubs(player)
                             msg = if (r != null) tr("الترجمة: ", "Subtitles: ") + r else tr("الترجمة: إيقاف", "Subtitles: off")
                         }
-                        if (android.os.Build.VERSION.SDK_INT >= 26) Btn("PiP", "player", "pip") { findAct(ctx)?.enterPip() }
-                        Btn("⟳ " + tr("تدوير", "Rotate"), "player", "rotate") {
-                            findAct(ctx)?.let { a ->
-                                val land = a.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                                a.requestedOrientation = if (land) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                            }
-                        }
-                        Btn(tr("إغلاق", "Close"), "player", "close") { onClose() }
+                        if (android.os.Build.VERSION.SDK_INT >= 26) PBtn("⧉", "pip", sc, round = true) { findAct(ctx)?.enterPip() }
+                        PBtn("⟳", "rotate", sc, round = true) { findAct(ctx)?.let { toggleRotate(it) } }
                     }
                 }
             }
+            if (controls && !App.inPip) Box(Modifier.align(Alignment.TopStart).padding(12.dp).size(40.dp).tvClick("player", "close", shape = RoundedCornerShape(50)) { onClose() }
+                .background(Color(0x99000000), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("✕", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
         }
     }
+}
+
+
+@Composable
+private fun PBtn(text: String, key: String, sc: Float, round: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(if (round) 50 else 14)
+    val h = (40 * sc).dp
+    Box(
+        (if (round) Modifier.size(h) else Modifier.height(h).widthIn(min = (48 * sc).dp))
+            .tvClick("player", key, false, shape, onClick = onClick)
+            .background(Color(0xFF2C1670), shape)
+            .padding(bottom = 3.dp)
+            .background(Brush.verticalGradient(listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0))), shape)
+            .padding(horizontal = if (round) 0.dp else (14 * sc).dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, color = Color.White, fontSize = (15 * sc).sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 }
