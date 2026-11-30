@@ -42,7 +42,7 @@ shot u04-home-portrait
 tap_text "أفلام" && sleep 10
 shot u05-movies-portrait
 tap_text "☰" && sleep 3
-shot u06-categories-drawer-overlay
+shot u06-categories-drawer
 tap_text "ENGLISH" ; sleep 4
 shot u06b-after-category
 adb shell input tap 55 250; sleep 8
