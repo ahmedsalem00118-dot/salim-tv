@@ -61,7 +61,7 @@ shot ad-01-home
 # Arabic-capable IME for the search shot (no on-screen keyboard UI)
 curl -sL -w "adbkb http %{http_code}\n" -o /tmp/adbkb.apk "https://github.com/senzhk/ADBKeyBoard/raw/master/ADBKeyboard.apk" || true
 KB=0
-if [ "$(stat -c%s /tmp/adbkb.apk 2>/dev/null || echo 0)" -gt 20000 ]; then
+if [ "$(stat -c%s /tmp/adbkb.apk 2>/dev/null || echo 0)" -gt 5000 ]; then
   KBOUT=$(adb install -r --bypass-low-target-sdk-block /tmp/adbkb.apk 2>&1)
   echo "adbkb install: $KBOUT"
   echo "$KBOUT" | grep -q Success && adb shell ime set com.android.adbkeyboard/.AdbIME && KB=1
@@ -70,8 +70,10 @@ echo "ADBKEYBOARD=$KB"
 
 # --- favorites prep: three distinct movies, re-picked fresh each round
 declare -A DONE
+DONE_COUNT=0
+FIRST=""
 for i in 1 2 3 4; do
-  [ "${#DONE[@]}" -ge 3 ] && break
+  [ "$DONE_COUNT" -ge 3 ] && break
   ensure_app
   tap_text "أفلام" && sleep 16
   dump
@@ -85,14 +87,16 @@ for i in 1 2 3 4; do
   echo "fav pick: $m"
   if tap_text "$m"; then
     sleep 3
-    tap_text "أضف للمفضلة" && DONE[$m]=1
+    if tap_text "أضف للمفضلة"; then
+      DONE[$m]=1
+      DONE_COUNT=$((DONE_COUNT + 1))
+      [ -z "$FIRST" ] && FIRST="$m"
+    fi
     sleep 1
   fi
 done
 
 # --- continue watching: play the first favorite for 20s, then leave
-FIRST=""
-for k in "${!DONE[@]}"; do FIRST="$k"; break; done
 if [ -n "$FIRST" ]; then
   ensure_app
   tap_text "أفلام" && sleep 16
