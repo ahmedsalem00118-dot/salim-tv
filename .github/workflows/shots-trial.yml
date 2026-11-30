@@ -22,8 +22,7 @@ jobs:
         run: |
           python3 shots/mock.py & 
           node shots/license_mock.js &
-          sleep 2
-          curl -s "http://127.0.0.1:8787/__mode?m=trial3"
+          for i in $(seq 1 20); do curl -s "http://127.0.0.1:8787/__mode?m=trial3" && break; sleep 1; done
       - name: Enable KVM
         run: |
           sudo groupadd -r kvm || true
