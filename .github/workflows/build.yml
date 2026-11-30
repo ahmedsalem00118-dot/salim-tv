@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main, release-2.12, v2.13-lists-remote, v2.14-ui]
+    branches: [main, release-2.12, v2.13-lists-remote, v2.14-ui, v2.15-trial]
   workflow_dispatch:
 permissions:
   contents: write

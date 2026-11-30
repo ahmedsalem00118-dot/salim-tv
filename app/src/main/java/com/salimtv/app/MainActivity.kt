@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
             prev?.uncaughtException(th, err) ?: kotlin.system.exitProcess(2)
         }
         App.init(this)
+        LicenseMgr.start(this)
         setContent { SalimApp() }
     }
 
@@ -114,11 +115,16 @@ fun SalimApp() {
                 color = Bg
             ) {
                 Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    if (App.api == null) LoginScreen() else Root()
-                    App.arrange?.let { ArrangeOverlay(it) }
-                    if (App.showAccounts) AccountsOverlay()
-                    if (App.lockScreen) LockedCategoriesOverlay()
-                    App.pinFlow?.let { PinOverlay(it) }
+                    if (LicenseMgr.blocking()) LicenseGate() else Column(Modifier.fillMaxSize()) {
+                        if (LicenseMgr.bannerVisible()) TrialBanner()
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            if (App.api == null) LoginScreen() else Root()
+                            App.arrange?.let { ArrangeOverlay(it) }
+                            if (App.showAccounts) AccountsOverlay()
+                            if (App.lockScreen) LockedCategoriesOverlay()
+                            App.pinFlow?.let { PinOverlay(it) }
+                        }
+                    }
                 }
             }
         }
