@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -u
+mkdir -p shots-out
+adb wait-for-device
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
+adb install -r app.apk
+shot() { adb exec-out screencap -p > "shots-out/$1.png" && echo "captured $1"; }
+tap_text() {
+  local want="$1" tries=0 coords=""
+  while [ $tries -lt 4 ]; do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    coords=$(python3 shots/tap.py /tmp/ui.xml "$want") && break
+    tries=$((tries + 1)); sleep 2
+  done
+  if [ -z "$coords" ]; then echo "TAP_MISS: $want"; return 1; fi
+  adb shell input tap $coords
+}
+field() { tap_text "$1" || return 1; sleep 1; adb shell input text "$2"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; }
+curl -s "http://127.0.0.1:8787/__mode?m=trial20"; echo
+adb shell am start -n com.salimtv.app/.MainActivity
+sleep 15
+field "رابط السيرفر" "http://10.0.2.2:8080"
+field "اسم المستخدم" "demo"
+field "كلمة المرور" "demo"
+tap_text "دخول" && sleep 20
+shot s01-home-no-banner-15-days
+tap_text "الإعدادات" && sleep 3
+shot s02-settings-trial
+tap_text "إدخال كود تفعيل" && sleep 3
+shot s03-code-screen
+tap_text "XXXX-XXXX-XXXX" && sleep 1 && adb shell input text "TEST-CODE-0001" && sleep 1 && adb shell input keyevent KEYCODE_BACK && sleep 1
+tap_text "تفعيل" && sleep 5
+shot s04-after-activation
+tap_text "الإعدادات" && sleep 3
+shot s05-settings-active
+adb logcat -d -t 3000 > shots-out/logcat.txt || true
+grep -E "FATAL EXCEPTION" shots-out/logcat.txt | head -5 || true

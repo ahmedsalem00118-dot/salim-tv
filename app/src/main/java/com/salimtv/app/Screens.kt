@@ -482,6 +482,9 @@ fun SettingsTab() {
             Chip("العربية", App.lang.value == "ar", "settings", "ar", autoFocus = true) { App.setLang("ar") }
             Chip("English", App.lang.value == "en", "settings", "en") { App.setLang("en") }
         }
+        Text(tr("حالة الاشتراك", "Subscription"), color = Color.White, fontSize = 18.sp)
+        Text(LicenseMgr.statusLine(), color = Color.Gray)
+        if (!LicenseMgr.isLifetime()) Btn(tr("إدخال كود تفعيل", "Enter activation code"), "settings", "license-code") { LicenseMgr.error = ""; LicenseMgr.showEntry = true }
         Btn(tr("↕ ترتيب الأقسام", "↕ Reorder sections"), "settings", "arrange-tabs") {
             val others = Tab.values().filter { it != Tab.Home }
             App.arrange = ArrangeReq("tabs", tr("ترتيب الأقسام", "Reorder sections"), others.map { it.name to tr(it.ar, it.en) })

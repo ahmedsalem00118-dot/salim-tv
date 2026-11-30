@@ -65,6 +65,20 @@ object LicenseMgr {
     val shortId: String get() = deviceId.take(8).uppercase().let { it.take(4) + "-" + it.drop(4) }
 
     val daysLeft: Int get() = ((expiresAt - System.currentTimeMillis() + DAY - 1) / DAY).toInt().coerceAtLeast(0)
+    private const val LIFETIME = 4102444800000L
+    fun isLifetime() = status == S.Active && expiresAt >= LIFETIME
+    /** One line for Settings, e.g. "تجربة مجانية: باقي 15 يوم (حتى 2026-12-15)". */
+    fun statusLine(): String {
+        val d = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(expiresAt))
+        val n = daysLeft
+        val ar = when { n == 1 -> "يوم واحد"; n == 2 -> "يومين"; n in 3..10 -> "$n أيام"; else -> "$n يوم" }
+        return when {
+            isLifetime() -> tr("مفعّل مدى الحياة", "Active for life")
+            status == S.Active -> tr("مفعّل حتى $d", "Active until $d")
+            status == S.Trial -> tr("تجربة مجانية: باقي $ar (حتى $d)", "Free trial: $n days left (until $d)")
+            else -> tr("غير مفعّل", "Not active")
+        }
+    }
     fun blocking() = status == S.Checking || status == S.NeedsInternet || status == S.Locked || showEntry
     fun bannerVisible() = status == S.Trial && daysLeft <= 7 && !App.playerActive && !showEntry
 
