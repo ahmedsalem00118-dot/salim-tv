@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.ui.focus.FocusRequester
@@ -283,7 +284,7 @@ fun MarqueeText(
     Text(
         text, color = color, fontSize = fontSize, fontWeight = fontWeight, fontFamily = fontFamily,
         maxLines = 1, overflow = if (active) TextOverflow.Clip else TextOverflow.Ellipsis,
-        modifier = modifier.then(if (active) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 500) else Modifier)
+        modifier = modifier.clipToBounds().then(if (active) Modifier.basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 500) else Modifier)
     )
 }
 
