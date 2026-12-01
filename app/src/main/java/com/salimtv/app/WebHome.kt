@@ -291,29 +291,33 @@ fun WebBottomBar(tabs: List<Tab>, current: Tab, onTab: (Tab) -> Unit) {
     val slots = remember { mutableStateMapOf<Tab, Pair<Float, Float>>() } // center-x and width relative to the bar, px
     val bubbleX = remember { Animatable(0f) }
     val bubbleW = remember { Animatable(0f) }
-    val ready = slots[current] != null && barRootX != null
-    LaunchedEffect(current, ready) {
-        val rootX = barRootX ?: return@LaunchedEffect
-        val slot = slots[current] ?: return@LaunchedEffect
-        val cx = slot.first - rootX
-        if (bubbleW.value <= 0f) { bubbleX.snapTo(cx); bubbleW.snapTo(slot.second) }
+    val targetX = barRootX?.let { rx -> slots[current]?.let { it.first - rx } }
+    val targetW = slots[current]?.second
+    LaunchedEffect(current, targetX, targetW) {
+        val cx = targetX ?: return@LaunchedEffect
+        val w = targetW ?: return@LaunchedEffect
+        if (bubbleW.value <= 0f) { bubbleX.snapTo(cx); bubbleW.snapTo(w) }
         else {
             // liquid slide: position moves fast, width lags a touch so the bubble stretches while moving
             launch { bubbleX.animateTo(cx, tween(160, easing = FastOutSlowInEasing)) }
-            launch { bubbleW.animateTo(slot.second, tween(240, easing = FastOutSlowInEasing)) }
+            launch { bubbleW.animateTo(w, tween(240, easing = FastOutSlowInEasing)) }
         }
     }
     Box(Modifier.fillMaxWidth().background(ChipBg).border(1.dp, Color(0x22FFFFFF))
         .onGloballyPositioned { barRootX = it.positionInRoot().x }) {
-        if (ready && bubbleW.value > 0f) {
-            Box(
-                Modifier.align(Alignment.CenterStart)
-                    .offset { IntOffset((bubbleX.value - bubbleW.value / 2f).roundToInt(), 0) }
-                    .width(with(den) { bubbleW.value.toDp() }.let { it - 4.dp }.coerceAtLeast(24.dp))
-                    .height(54.dp)
-                    .clip(RoundedCornerShape(27.dp))
-                    .background(Brush.horizontalGradient(listOf(Color(0xFFFFB347), Color(0xFFE07A00))))
-            )
+        if (targetX != null && bubbleW.value > 0f) {
+            val bubbleH = 50.dp
+            androidx.compose.foundation.Canvas(Modifier.matchParentSize()) {
+                val h = bubbleH.toPx()
+                val w = (bubbleW.value - with(den) { 8.dp.toPx() }).coerceAtLeast(with(den) { 24.dp.toPx() })
+                val left = bubbleX.value - bubbleW.value / 2f + with(den) { 4.dp.toPx() }
+                drawRoundRect(
+                    Brush.horizontalGradient(listOf(Color(0xFFFFB347), Color(0xFFE07A00))),
+                    topLeft = androidx.compose.ui.geometry.Offset(left, (size.height - h) / 2f),
+                    size = androidx.compose.ui.geometry.Size(w, h),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2f, h / 2f)
+                )
+            }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
         tabs.forEach { t ->
