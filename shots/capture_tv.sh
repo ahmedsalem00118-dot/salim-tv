@@ -65,7 +65,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 1.5
 state tvE-after-BACK-1
 adb shell input keyevent KEYCODE_BACK; sleep 3
 shot tv09-back-to-detail
-tap_text "تشغيل" || adb shell input keyevent KEYCODE_DPAD_CENTER
+adb shell input keyevent KEYCODE_DPAD_CENTER
 sleep 8
 state tvF-resume-open
 shot tv10-resume-dialog-focus
@@ -85,7 +85,9 @@ dumpui && grep -c 'text="+10s"' /tmp/uix.xml | sed 's/^/SEEK-LEAK-COUNT /'
 shot tv14-sleep-dialog-after-RIGHT
 adb shell input keyevent KEYCODE_BACK; sleep 1.5
 adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5
-adb shell input tap 126 72; sleep 1.5
+for k in UP UP LEFT RIGHT; do adb shell input keyevent KEYCODE_DPAD_$k; sleep 0.6; done
+shot tv14b-focus-on-lock
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1.5
 state tvH-locked
 shot tv15-locked
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1.5
