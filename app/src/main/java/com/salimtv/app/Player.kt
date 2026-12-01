@@ -10,6 +10,9 @@ import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
@@ -236,9 +239,11 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
     LaunchedEffect(edgeVol) { if (edgeVol >= 0f) { delay(1200); edgeVol = -1f } }
     LaunchedEffect(edgeBri) { if (edgeBri >= 0f) { delay(1200); edgeBri = -1f } }
     LaunchedEffect(Unit) { delay(100); runCatching { rootFocus.requestFocus() } }
-    LaunchedEffect(controls) {
-        delay(80)
-        if (controls) runCatching { playFocus.requestFocus() } else runCatching { rootFocus.requestFocus() }
+    val resumeFr = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(controls, resumeAsk) {
+        delay(if (resumeAsk) 150 else 80)
+        if (resumeAsk) runCatching { resumeFr.requestFocus() }
+        else if (controls) runCatching { playFocus.requestFocus() } else runCatching { rootFocus.requestFocus() }
     }
 
     fun seekBy(ms: Long) {
@@ -261,6 +266,8 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                 .focusRequester(rootFocus)
                 .onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    if (resumeAsk) return@onPreviewKeyEvent false
+                    if (controls) touch++
                     when (e.key) {
                         Key.MediaPlayPause -> { toggle(); true }
                         Key.MediaFastForward -> { seekBy(10000); true }
@@ -270,7 +277,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                         Key.DirectionLeft -> if (!controls && !(embedded && req.live)) { seekBy(-10000); true } else false
                         Key.DirectionRight -> if (!controls && !(embedded && req.live)) { seekBy(10000); true } else false
                         Key.DirectionUp -> if (!controls) { controls = true; true } else false
-                        Key.DirectionDown -> if (controls) { controls = false; true } else true
+                        Key.DirectionDown -> if (controls) false else true
                         Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar ->
                             if (!controls) { toggle(); controls = true; true } else false
                         else -> false
@@ -394,7 +401,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                 Column(Modifier.background(Color(0xFF1C0F45), RoundedCornerShape(18.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(tr("كنت واقف عند ", "You stopped at ") + fmtTime(req.startMs), color = Color.White, fontSize = 16.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        PBtn(tr("تابع المشاهدة", "Resume"), "resume", 1f) { resumeAsk = false; player.seekTo(req.startMs); player.play() }
+                        PBtn(tr("تابع المشاهدة", "Resume"), "resume", 1f, extFr = resumeFr) { resumeAsk = false; player.seekTo(req.startMs); player.play() }
                         PBtn(tr("شاهد من البداية", "Start over"), "restart", 1f) { resumeAsk = false; player.seekTo(0); player.play() }
                     }
                 }
@@ -500,18 +507,15 @@ fun GlassOrb(size: androidx.compose.ui.unit.Dp, key: String, onClick: () -> Unit
 }
 
 @Composable
-fun PBtn(text: String, key: String, sc: Float, round: Boolean = false, onClick: () -> Unit) {
+fun PBtn(text: String, key: String, sc: Float, round: Boolean = false, extFr: androidx.compose.ui.focus.FocusRequester? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(if (round) 50 else 14)
-    val h = (34 * sc).dp
+    val h = (24 * sc).dp
     Box(
-        (if (round) Modifier.size(h) else Modifier.height(h).widthIn(min = (48 * sc).dp))
-            .tvClick("player", key, false, shape, onClick = onClick)
-            .background(Color(0xFF2C1670), shape)
-            .padding(bottom = 3.dp)
-            .background(Brush.verticalGradient(listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0))), shape)
-            .padding(horizontal = if (round) 0.dp else (14 * sc).dp),
+        (if (round) Modifier.size(h) else Modifier.height(h).widthIn(min = (40 * sc).dp))
+            .p3d(key, shape, extFr, onClick)
+            .padding(horizontal = if (round) 0.dp else (11 * sc).dp),
         contentAlignment = Alignment.Center
-    ) { Text(text, color = Color.White, fontSize = (15 * sc).sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    ) { Text(text, color = Color.White, fontSize = (12 * sc).sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 }
 
 
@@ -519,14 +523,12 @@ fun PBtn(text: String, key: String, sc: Float, round: Boolean = false, onClick: 
 @Composable
 fun PFitBtn(sc: Float, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
-    val h = (34 * sc).dp
+    val h = (24 * sc).dp
     Box(
-        Modifier.size(h).tvClick("player", "resize", false, shape, onClick = onClick)
-            .background(Color(0xFF2C1670), shape).padding(bottom = 3.dp)
-            .background(Brush.verticalGradient(listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0))), shape),
+        Modifier.size(h).p3d("resize", shape, null, onClick),
         contentAlignment = Alignment.Center
     ) {
-        androidx.compose.foundation.Canvas(Modifier.size((18 * sc).dp)) {
+        androidx.compose.foundation.Canvas(Modifier.size((13 * sc).dp)) {
             val w = size.width; val L = w * 0.38f; val sw = w * 0.12f
             val c = Color.White
             fun ln(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(c, androidx.compose.ui.geometry.Offset(x1, y1), androidx.compose.ui.geometry.Offset(x2, y2), sw, androidx.compose.ui.graphics.StrokeCap.Round)
@@ -542,17 +544,38 @@ fun PFitBtn(sc: Float, onClick: () -> Unit) {
 @Composable
 fun PCcBtn(sc: Float, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
-    val h = (34 * sc).dp
+    val h = (24 * sc).dp
     Box(
-        Modifier.size(h).tvClick("player", "subs", false, shape, onClick = onClick)
-            .background(Color(0xFF2C1670), shape).padding(bottom = 3.dp)
-            .background(Brush.verticalGradient(listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0))), shape),
+        Modifier.size(h).p3d("subs", shape, null, onClick),
         contentAlignment = Alignment.Center
     ) {
         Box(
-            Modifier.size((22 * sc).dp, (16 * sc).dp).androidx_border(),
+            Modifier.size((16 * sc).dp, (12 * sc).dp).androidx_border(),
             contentAlignment = Alignment.Center
-        ) { Text("CC", color = Color.White, fontSize = (9 * sc).sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
+        ) { Text("CC", color = Color.White, fontSize = (7 * sc).sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false) }
     }
 }
 private fun Modifier.androidx_border(): Modifier = this.then(Modifier.border(androidx.compose.foundation.BorderStroke(2.dp, Color.White), RoundedCornerShape(3.dp)))
+
+
+/** Raised 3D look for player bar buttons: depth edge, gloss, shadow, and a pop when focused with the remote. */
+@Composable
+fun Modifier.p3d(key: String, shape: androidx.compose.ui.graphics.Shape, extFr: androidx.compose.ui.focus.FocusRequester?, onClick: () -> Unit): Modifier {
+    var foc by remember { mutableStateOf(false) }
+    val pop by androidx.compose.animation.core.animateFloatAsState(if (foc) 1.14f else 1f, androidx.compose.animation.core.tween(110), label = "pop3d")
+    return this
+        .graphicsLayer { scaleX = pop; scaleY = pop }
+        .shadow(if (foc) 12.dp else 4.dp, shape)
+        .tvClick("player", key, false, shape, onFocusChange = { foc = it }, extFr = extFr, onClick = onClick)
+        .background(Color(0xFF2C1670), shape)
+        .padding(bottom = 3.dp)
+        .background(Brush.verticalGradient(if (foc) listOf(Color(0xFFC3A4FF), Color(0xFF8456F0)) else listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0))), shape)
+        .drawBehind {
+            drawRoundRect(
+                Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x00FFFFFF)), endY = size.height * 0.6f),
+                topLeft = androidx.compose.ui.geometry.Offset(3f, 2f),
+                size = androidx.compose.ui.geometry.Size(size.width - 6f, size.height * 0.55f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
+            )
+        }
+}
