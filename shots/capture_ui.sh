@@ -7,6 +7,21 @@ adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb install -r app.apk
 shot() { adb exec-out screencap -p > "shots-out/$1.png" && echo "captured $1"; }
+bar_visible() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+  grep -q "09:56" /tmp/ui.xml
+}
+focus_to() {
+  local i
+  for i in $(seq 1 10); do
+    adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+    adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
+    if grep -q "$1" /tmp/ui.xml; then return 0; fi
+    adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 0.5
+  done
+  echo "FOCUS_MISS: $1"; return 1
+}
 tap_text() {
   local want="$1" tries=0 coords=""
   while [ $tries -lt 4 ]; do
@@ -53,34 +68,37 @@ shot u08-player-controls
 adb shell input swipe 250 420 250 250 300; shot u08b-swipe-right-volume
 sleep 3
 adb shell input swipe 70 420 70 250 300; shot u08c-swipe-left-brightness
-adb shell input keyevent KEYCODE_DPAD_UP; sleep 1
-adb shell input swipe 250 612 20 612 400; sleep 1
+bar_visible || { adb shell input tap 160 300; sleep 1; }
+focus_to "⏲"
 shot u08cc-bar-cc
 tap_text "⏲" ; sleep 1
 shot u08d2-sleep-dialog
 tap_text "اكتب الدقائق" ; sleep 1
 adb shell input text 7; sleep 1
 tap_text "تشغيل" ; sleep 1
-adb shell input keyevent KEYCODE_DPAD_DOWN
-adb shell input keyevent KEYCODE_DPAD_UP; sleep 1
-adb shell input swipe 250 612 20 612 400; sleep 1
 shot u08d3-sleep-7min-set
+bar_visible && { adb shell input tap 160 300; sleep 1; }
+bar_visible || { adb shell input tap 160 300; sleep 1; }
+focus_to "🔒"
 tap_text "🔒" ; sleep 1
 shot u08e-locked
 adb shell input tap 160 300; sleep 1
 shot u08f-locked-tap-shows-unlock
 adb shell input tap 40 320; sleep 2
 # --- tap rule: bar visible -> tap hides only; bar hidden -> tap shows bar only (never pauses)
-adb shell input keyevent KEYCODE_DPAD_UP; sleep 1
+bar_visible || { adb shell input tap 160 300; sleep 1; }
+bar_visible && echo "STATE-t01: visible" || echo "STATE-t01: hidden"
 shot t01-bar-visible
 adb shell input swipe 40 590 250 590 400; sleep 1
 shot t02-after-drag-seek-bar
 adb shell input tap 160 300; sleep 1
+bar_visible && echo "STATE-t03: visible" || echo "STATE-t03: hidden"
 shot t03-first-tap-hides-bar-only
 sleep 2
 adb shell screencap -p /sdcard/t4.png; sleep 3; adb shell screencap -p /sdcard/t5.png
 adb shell md5sum /sdcard/t4.png /sdcard/t5.png | awk '{print "PLAYING-CHECK " $1}'
 adb shell input tap 160 300; sleep 1
+bar_visible && echo "STATE-t04: visible" || echo "STATE-t04: hidden"
 shot t04-second-tap-shows-bar
 sleep 6
 adb shell screencap -p /sdcard/t6.png; sleep 3; adb shell screencap -p /sdcard/t7.png
