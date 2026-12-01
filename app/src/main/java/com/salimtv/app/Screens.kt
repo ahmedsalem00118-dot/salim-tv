@@ -165,6 +165,15 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
                 }
             }
         }
+        item {
+            SectionTitle(tr("متابعة المشاهدة", "Continue watching"))
+            if (resume.isEmpty()) Text(tr("ابدأ المشاهدة واللي بتكمّله هيظهر هنا", "Start watching and what you're continuing will show up here"), color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
+            else LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(resume.toList(), key = { it.req.key }) { r ->
+                    PosterCard(Item("resume", r.req.key, r.req.title, r.req.icon), "home-cont", progress = if (r.dur > 0) (r.pos.toFloat() / r.dur).coerceIn(0f, 1f) else 0f) { onPlay(listOf(r.req.copy(startMs = r.pos)), 0) }
+                }
+            }
+        }
         if (favs.isNotEmpty()) {
             item {
                 SectionTitle(tr("المفضلة", "Favorites"))
@@ -235,7 +244,7 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
         val contList = if (kind == "live") emptyList() else App.resume.filter { it.req.key.startsWith(prefix) && !App.resumeHidden(it) }
         val special = catSel[kind]?.takeIf { it == "__fav" || it == "__cont" }
         val selected = special ?: catSel[kind]?.takeIf { s -> visible.any { it.id == s } }
-            ?: (if (favList.isNotEmpty()) "__fav" else if (contList.isNotEmpty()) "__cont" else visible.first().id)
+            ?: (if (contList.isNotEmpty()) "__cont" else if (favList.isNotEmpty()) "__fav" else visible.first().id)
         val isSpecial = selected == "__fav" || selected == "__cont"
         var q by remember(kind) { mutableStateOf("") }
         var showSearch by remember(kind) { mutableStateOf(false) }
