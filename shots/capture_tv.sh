@@ -62,7 +62,7 @@ shot tv08-back-to-orbs
 adb shell screencap -p /sdcard/t4.png; sleep 4; adb shell screencap -p /sdcard/t5.png
 adb shell md5sum /sdcard/t4.png /sdcard/t5.png | awk '{print "PLAYING-CHECK " $1}'
 adb shell input keyevent KEYCODE_BACK; sleep 1.5
-state tvE-after-BACK
+state tvE-after-BACK-1
 adb shell input keyevent KEYCODE_BACK; sleep 3
 shot tv09-back-to-detail
 tap_text "تشغيل" || adb shell input keyevent KEYCODE_DPAD_CENTER
@@ -75,5 +75,23 @@ adb shell input keyevent KEYCODE_DPAD_LEFT; sleep 1
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 4
 shot tv12-after-resume-OK
 dumpui && grep -c 'كنت واقف' /tmp/uix.xml | sed 's/^/RESUME-DIALOG-LEFT-COUNT /'
+# 2nd resume + sleep dialog + lock with the remote
+adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5
+tap_text "⏲"; sleep 1.5
+state tvG-sleep-dialog-open
+shot tv13-sleep-dialog
+adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
+dumpui && grep -c 'text="+10s"' /tmp/uix.xml | sed 's/^/SEEK-LEAK-COUNT /'
+shot tv14-sleep-dialog-after-RIGHT
+adb shell input keyevent KEYCODE_BACK; sleep 1.5
+adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5
+tap_text "🔒"; sleep 1.5
+state tvH-locked
+shot tv15-locked
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1.5
+shot tv16-locked-OK-shows-unlock
+adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1.5
+state tvI-unlocked-controls
+shot tv17-unlocked
 adb logcat -d -t 3000 > shots-out/logcat.txt || true
 grep -E "FATAL EXCEPTION" shots-out/logcat.txt | head -5 || true

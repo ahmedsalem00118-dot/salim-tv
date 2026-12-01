@@ -10,6 +10,8 @@ import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -241,6 +243,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
     LaunchedEffect(Unit) { delay(100); runCatching { rootFocus.requestFocus() } }
     val unlockFr = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(lockHint) { if (locked && lockHint > 0) { delay(120); runCatching { unlockFr.requestFocus() } } }
+    val barFirstFr = remember { androidx.compose.ui.focus.FocusRequester() }
     val resumeFr = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(controls, resumeAsk) {
         delay(if (resumeAsk) 150 else 80)
@@ -275,7 +278,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                             e.key == Key.DirectionUp || e.key == Key.DirectionDown || e.key == Key.DirectionLeft || e.key == Key.DirectionRight) { lockHint++; return@onPreviewKeyEvent true }
                         return@onPreviewKeyEvent false
                     }
-                    if (controls) touch++
+                    if (controls && e.key != Key.Back && e.key != Key.Escape) touch++
                     when (e.key) {
                         Key.MediaPlayPause -> { toggle(); true }
                         Key.MediaFastForward -> { seekBy(10000); true }
@@ -285,7 +288,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                         Key.DirectionLeft -> if (!controls && !(embedded && req.live)) { seekBy(-10000); true } else false
                         Key.DirectionRight -> if (!controls && !(embedded && req.live)) { seekBy(10000); true } else false
                         Key.DirectionUp -> if (!controls) { controls = true; true } else false
-                        Key.DirectionDown -> if (controls) false else true
+                        Key.DirectionDown -> if (controls) { if (BarFocus.n <= 0) runCatching { barFirstFr.requestFocus() }; true } else true
                         Key.Enter, Key.NumPadEnter, Key.DirectionCenter, Key.Spacebar ->
                             if (!controls) { toggle(); controls = true; true } else false
                         else -> false
@@ -452,12 +455,12 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                             Text(fmtTime(dur), color = Color.White, fontSize = (12 * sc).sp)
                         }
                     } else Text("LIVE", color = Gold, fontSize = (13 * sc).sp)
-                    Row(Modifier.fillMaxWidth().horizontalScroll(barScroll), horizontalArrangement = Arrangement.spacedBy((8 * sc).dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(barScroll).focusProperties { exit = { d -> if (d == androidx.compose.ui.focus.FocusDirection.Left || d == androidx.compose.ui.focus.FocusDirection.Right) androidx.compose.ui.focus.FocusRequester.Cancel else androidx.compose.ui.focus.FocusRequester.Default } }.focusGroup(), horizontalArrangement = Arrangement.spacedBy((8 * sc).dp), verticalAlignment = Alignment.CenterVertically) {
                         if (queue.size > 1 && idx > 0) PBtn(if (isEp) tr("⏮ الحلقة السابقة", "⏮ Previous episode") else "⏮", "prev", sc) { goPrev() }
                         // Live: back 10s only when the stream really keeps a buffer (seekable)
                         if (req.live && player.isCurrentMediaItemSeekable && player.isCurrentMediaItemDynamic && player.currentLiveOffset > 15000) PBtn("LIVE ●", "golive", sc) { player.seekToDefaultPosition(); touch++ }
                         if (queue.size > 1 && idx < queue.lastIndex) PBtn(if (isEp) tr("الحلقة التالية ⏭", "Next episode ⏭") else "⏭", "next", sc) { goNext() }
-                        PFitBtn(sc) { App.setResize((App.resize.value + 1) % 3); msg = when (App.resize.value) { 1 -> tr("ملء", "Fill"); 2 -> tr("تكبير", "Zoom"); else -> tr("ضبط الصورة", "Fit") }; touch++ }
+                        PFitBtn(sc, barFirstFr) { App.setResize((App.resize.value + 1) % 3); msg = when (App.resize.value) { 1 -> tr("ملء", "Fill"); 2 -> tr("تكبير", "Zoom"); else -> tr("ضبط الصورة", "Fit") }; touch++ }
                         PBtn(tr("صوت", "Audio"), "audio", sc) {
                             msg = cycleAudio(player)?.let { tr("الصوت: ", "Audio: ") + it } ?: tr("لا يوجد صوت آخر", "No other audio")
                         }
@@ -529,11 +532,11 @@ fun PBtn(text: String, key: String, sc: Float, round: Boolean = false, extFr: an
 
 /** Round icon-only button for picture fit: four corner brackets (screen frame), drawn so it never depends on a font glyph. */
 @Composable
-fun PFitBtn(sc: Float, onClick: () -> Unit) {
+fun PFitBtn(sc: Float, extFr: androidx.compose.ui.focus.FocusRequester? = null, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     val h = (24 * sc).dp
     Box(
-        Modifier.size(h).p3d("resize", shape, null, onClick),
+        Modifier.size(h).p3d("resize", shape, extFr, onClick),
         contentAlignment = Alignment.Center
     ) {
         androidx.compose.foundation.Canvas(Modifier.size((13 * sc).dp)) {
@@ -574,7 +577,7 @@ fun Modifier.p3d(key: String, shape: androidx.compose.ui.graphics.Shape, extFr: 
     return this
         .graphicsLayer { scaleX = pop; scaleY = pop }
         .shadow(if (foc) 12.dp else 4.dp, shape)
-        .tvClick("player", key, false, shape, onFocusChange = { foc = it }, extFr = extFr, onClick = onClick)
+        .tvClick("player", key, false, shape, onFocusChange = { foc = it; BarFocus.n += if (it) 1 else -1; if (BarFocus.n < 0) BarFocus.n = 0 }, extFr = extFr, onClick = onClick)
         .background(Color(0xFF2C1670), shape)
         .padding(bottom = 3.dp)
         .background(Brush.verticalGradient(if (foc) listOf(Color(0xFFC3A4FF), Color(0xFF8456F0)) else listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0))), shape)
@@ -587,3 +590,5 @@ fun Modifier.p3d(key: String, shape: androidx.compose.ui.graphics.Shape, extFr: 
             )
         }
 }
+
+object BarFocus { @Volatile var n = 0 }
