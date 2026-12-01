@@ -73,6 +73,12 @@ shot u08e-locked
 adb shell input tap 160 300; sleep 1
 shot u08f-locked-tap-shows-unlock
 adb shell input tap 40 320; sleep 2
+# download: tap the bar download button and verify the file lands
+show_bar
+tap_text "⬇" || { reach_btn "⬇" && tap_text "⬇"; }
+sleep 12
+adb shell ls -l /sdcard/Download/ 2>&1 | sed 's/^/DL-LIST /'
+shot u08g-download-started
 # --- tap rule: bar visible -> tap hides only; bar hidden -> tap shows bar only (never pauses)
 show_bar
 state t01

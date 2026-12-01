@@ -447,6 +447,15 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                         }
                         if (!req.live) PBtn(speeds[speedIdx].toString().removeSuffix(".0") + "x", "speed", sc) { speedIdx = (speedIdx + 1) % speeds.size; player.setPlaybackSpeed(speeds[speedIdx]); touch++ }
                         PBtn(if (sleepMin > 0) "⏲ $sleepMin" else "⏲", "sleep", sc, round = sleepMin == 0) { sleepDlg = true; touch++ }
+                        if (!req.live) PBtn("⬇", "download", sc, round = true) {
+                            try {
+                                val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+                                val ext = req.url.substringAfterLast('.', "mp4").substringBefore('?').ifBlank { "mp4" }
+                                val fn = req.title.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifBlank { "video" } + "." + ext
+                                dm.enqueue(android.app.DownloadManager.Request(android.net.Uri.parse(req.url)).setTitle(req.title).setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, fn))
+                                msg = tr("بدأ التحميل", "Download started"); touch++
+                            } catch (e: Exception) { msg = tr("تعذر التحميل", "Download failed") }
+                        }
                         val favItem = remember(idx) { when { req.key.startsWith("live:") -> Item("live", req.key.removePrefix("live:"), req.title, req.icon); req.key.startsWith("vod:") -> Item("vod", req.key.removePrefix("vod:"), req.title, req.icon); else -> null } }
                         if (favItem != null) { val f = favTick >= 0 && App.isFav(favItem); PBtn(if (f) "★" else "☆", "fav", sc, round = true) { App.toggleFav(favItem); favTick++; touch++ } }
                         if (android.os.Build.VERSION.SDK_INT >= 26) PBtn("⧉", "pip", sc, round = true) { findAct(ctx)?.enterPip() }
