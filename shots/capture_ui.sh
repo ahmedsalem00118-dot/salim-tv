@@ -131,5 +131,11 @@ adb shell input swipe 300 120 300 280 300; sleep 1
 shot s02c-up
 tap_text "⟳" ; sleep 4
 shot s03-series-other-orientation
+# 2.21: home Continue Watching row + section default to Continue Watching after playback
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 3
+shot u13-home-continue-watching
+tap_text "أفلام" && sleep 6
+shot u14-movies-default-cont
 adb logcat -d -t 3000 > shots-out/logcat.txt || true
 grep -E "FATAL EXCEPTION" shots-out/logcat.txt | head -5 || true
