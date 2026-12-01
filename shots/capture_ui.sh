@@ -11,7 +11,7 @@ dumpui() { rm -f /tmp/uix.xml; adb shell uiautomator dump /sdcard/uix.xml >/dev/
 bar_visible() { dumpui && grep -q 'text="صوت"' /tmp/uix.xml; }
 has_text() { dumpui && grep -q "text=\"$1\"" /tmp/uix.xml; }
 state() { bar_visible && echo "STATE-$1: visible" || echo "STATE-$1: hidden"; }
-show_bar() { local i; for i in 1 2 3; do bar_visible && return 0; adb shell input tap 160 180; sleep 0.7; done; bar_visible; }
+show_bar() { local i; if bar_visible; then adb shell input tap 160 180; sleep 0.6; fi; for i in 1 2 3; do bar_visible && return 0; adb shell input tap 160 180; sleep 0.7; done; bar_visible; }
 reach_btn() { local r i; for r in 1 2 3; do show_bar || return 1; for i in 1 2 3 4; do adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 0.4; done; has_text "$1" && return 0; done; echo "REACH_MISS: $1"; return 1; }
 tap_text() {
   local want="$1" tries=0 coords=""
