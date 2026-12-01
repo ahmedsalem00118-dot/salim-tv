@@ -3,6 +3,7 @@
 # Picks the match closest to the bottom of the screen (bottom-bar tabs win
 # over same-named content tiles).
 import re, sys
+from html import unescape
 
 xml = open(sys.argv[1], encoding="utf-8").read()
 want = sys.argv[2]
@@ -14,7 +15,7 @@ for m in re.finditer(r'<node[^>]*?/>', xml):
     b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
     if not b:
         continue
-    vals = [(t.group(1) if t else ""), (d.group(1) if d else "")]
+    vals = [unescape(t.group(1)) if t else "", unescape(d.group(1)) if d else ""]
     x1, y1, x2, y2 = (int(v) for v in b.groups())
     for v in vals:
         if v and (v == want or want in v):

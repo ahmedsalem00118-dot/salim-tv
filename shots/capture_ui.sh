@@ -72,7 +72,7 @@ adb shell input text 7; sleep 1
 tap_text "تشغيل" ; sleep 1
 shot u08d3-sleep-7min-set
 show_bar
-tap_text "🔒" || adb shell input tap 84 32
+tap_text "🔒" || adb shell input tap 82 60
 sleep 1
 state lock
 shot u08e-locked
