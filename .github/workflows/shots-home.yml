@@ -1,7 +1,7 @@
 name: shots-home
 on:
   push:
-    branches: [v2.17-home-sub]
+    branches: [v2.17-home-sub, v2.18]
 jobs:
   shots:
     runs-on: ubuntu-latest
