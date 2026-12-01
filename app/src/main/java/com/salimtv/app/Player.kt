@@ -222,7 +222,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             delay(500)
         }
     }
-    LaunchedEffect(controls, touch) { if (controls) { delay(5000); controls = false } }
+    LaunchedEffect(controls, touch) { if (controls) { delay(10_000); controls = false } }
     LaunchedEffect(msg) { if (msg != null) { delay(2000); msg = null } }
     LaunchedEffect(sleepMin) {
         if (sleepMin > 0) { delay(sleepMin * 60_000L); player.pause(); msg = tr("انتهى مؤقت النوم", "Sleep timer ended"); sleepMin = 0 }
@@ -300,7 +300,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             }
             // Mouse click or touch on the video toggles play/pause
             if (!App.inPip) Box(Modifier.fillMaxSize().pointerInput(locked) {
-                detectTapGestures(onTap = { if (locked) lockHint++ else if (controls) controls = false else { val wasPlaying = player.playWhenReady; toggle(); if (wasPlaying) { controls = true; touch++ } } })
+                detectTapGestures(onTap = { if (locked) lockHint++ else if (controls) controls = false else { controls = true; touch++ } })
             }.pointerInput(locked) {
                 if (!locked) {
                     var right = false; var acc = 0f
