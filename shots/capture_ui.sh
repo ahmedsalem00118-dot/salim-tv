@@ -54,18 +54,17 @@ adb shell input swipe 250 420 250 250 300; shot u08b-swipe-right-volume
 sleep 3
 adb shell input swipe 70 420 70 250 300; shot u08c-swipe-left-brightness
 adb shell input keyevent KEYCODE_DPAD_UP; sleep 1
-adb shell input swipe 250 612 150 612 300; sleep 1
+adb shell input swipe 250 612 20 612 400; sleep 1
 shot u08cc-bar-cc
-adb shell input swipe 250 612 40 612 300; sleep 1
-shot u08d-bar-scrolled
 tap_text "⏲" ; sleep 1
 shot u08d2-sleep-dialog
 tap_text "اكتب الدقائق" ; sleep 1
 adb shell input text 7; sleep 1
 tap_text "تشغيل" ; sleep 1
-shot u08d3-sleep-7min-set
+adb shell input keyevent KEYCODE_DPAD_DOWN
 adb shell input keyevent KEYCODE_DPAD_UP; sleep 1
-adb shell input swipe 250 612 40 612 300; sleep 1
+adb shell input swipe 250 612 20 612 400; sleep 1
+shot u08d3-sleep-7min-set
 tap_text "🔒" ; sleep 1
 shot u08e-locked
 adb shell input tap 160 300; sleep 1
@@ -86,6 +85,8 @@ shot t04-after-second-tap-paused
 sleep 6
 adb shell screencap -p /sdcard/t6.png; sleep 3; adb shell screencap -p /sdcard/t7.png
 adb shell md5sum /sdcard/t6.png /sdcard/t7.png | awk '{print "AFTER-TAP-CHECK " $1}'
+adb pull /sdcard/t6.png shots-out/t06-paused-1.png >/dev/null 2>&1
+adb pull /sdcard/t7.png shots-out/t07-paused-2.png >/dev/null 2>&1
 adb shell input tap 160 300; sleep 1
 adb shell input keyevent KEYCODE_DPAD_UP; sleep 1
 adb shell input swipe 150 590 165 590 200; sleep 1
