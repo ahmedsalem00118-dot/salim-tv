@@ -40,9 +40,8 @@ adb shell am start -n com.salimtv.app/.MainActivity; sleep 12
 shot tv01-home
 tap_text "أفلام" && sleep 10
 shot tv02-movies-category-list
-tap_text "ENGLISH"; sleep 5
-adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1
-adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 6
+sleep 2
+tap_text "رقم 361" || tap_text "رقم 41"; sleep 7
 shot tv03-detail
 tap_text "تشغيل" || { adb shell input keyevent KEYCODE_DPAD_DOWN; adb shell input keyevent KEYCODE_DPAD_CENTER; }
 sleep 25
