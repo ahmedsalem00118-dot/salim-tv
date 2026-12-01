@@ -10,7 +10,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:banner="@drawable/banner"
-        android:label="Salim TV"
+        android:label="${appLabel}"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
         android:theme="@style/Theme.SalimTV">
@@ -20,7 +20,7 @@
             android:banner="@drawable/banner"
             android:icon="@mipmap/ic_launcher"
             android:logo="@drawable/banner"
-            android:label="Salim TV"
+            android:label="${appLabel}"
             android:configChanges="orientation|screenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|smallestScreenSize"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
