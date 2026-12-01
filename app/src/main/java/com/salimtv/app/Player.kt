@@ -248,7 +248,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
     val resumeFr = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(controls, resumeAsk) {
         delay(if (resumeAsk) 150 else 80)
-        if (resumeAsk) runCatching { resumeFr.requestFocus() }
+        if (resumeAsk) { repeat(8) { if (BarFocus.n <= 0) { runCatching { resumeFr.requestFocus() }; delay(250) } } }
         else if (controls) runCatching { playFocus.requestFocus() } else runCatching { rootFocus.requestFocus() }
     }
 
@@ -272,7 +272,11 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                 .focusRequester(rootFocus)
                 .onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    if (resumeAsk || sleepDlg) return@onPreviewKeyEvent false
+                    if (resumeAsk) {
+                        if (BarFocus.n <= 0) { runCatching { resumeFr.requestFocus() }; return@onPreviewKeyEvent true }
+                        return@onPreviewKeyEvent false
+                    }
+                    if (sleepDlg) return@onPreviewKeyEvent false
                     if (locked) {
                         if (lockHint > 0 && (e.key == Key.Enter || e.key == Key.NumPadEnter || e.key == Key.DirectionCenter || e.key == Key.Spacebar)) return@onPreviewKeyEvent false
                         if (e.key == Key.Enter || e.key == Key.NumPadEnter || e.key == Key.DirectionCenter || e.key == Key.Spacebar ||
