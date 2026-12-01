@@ -11,7 +11,7 @@ dumpui() { rm -f /tmp/uix.xml; adb shell uiautomator dump /sdcard/uix.xml >/dev/
 bar_visible() { dumpui && grep -q 'text="صوت"' /tmp/uix.xml; }
 has_text() { dumpui && grep -q "text=\"$1\"" /tmp/uix.xml; }
 state() { bar_visible && echo "STATE-$1: visible" || echo "STATE-$1: hidden"; }
-show_bar() { local i; for i in 1 2 3; do bar_visible && return 0; adb shell input tap 160 300; sleep 0.7; done; bar_visible; }
+show_bar() { local i; for i in 1 2 3; do bar_visible && return 0; adb shell input tap 160 180; sleep 0.7; done; bar_visible; }
 reach_btn() { local r i; for r in 1 2 3; do show_bar || return 1; for i in 1 2 3 4; do adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 0.4; done; has_text "$1" && return 0; done; echo "REACH_MISS: $1"; return 1; }
 tap_text() {
   local want="$1" tries=0 coords=""
@@ -22,6 +22,7 @@ tap_text() {
     tries=$((tries + 1)); sleep 2
   done
   if [ -z "$coords" ]; then echo "TAP_MISS: $want"; return 1; fi
+  echo "TAP_HIT: $want $coords"
   adb shell input tap $coords
 }
 field() { tap_text "$1" || return 1; sleep 1; adb shell input text "$2"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; }
@@ -54,23 +55,28 @@ shot u06b-after-category
 adb shell input tap 55 250; sleep 8
 shot u07-detail
 tap_text "تشغيل" || adb shell input tap 160 400; sleep 25
-adb shell input tap 160 300; sleep 2
+adb shell input tap 160 180; sleep 2
 shot u08-player-controls
 adb shell input swipe 250 420 250 250 300; shot u08b-swipe-right-volume
 sleep 3
 adb shell input swipe 70 420 70 250 300; shot u08c-swipe-left-brightness
 show_bar
 shot u08cc-bar-cc
-tap_text "⏲" || { reach_btn "⏲" && tap_text "⏲"; } ; sleep 1
+dumpui && grep -o 'text="[^"]*"' /tmp/uix.xml | head -50 | sed 's/^/TEXT-DUMP /'
+tap_text "⏲" || adb shell input tap 178 618
+sleep 1
+dumpui && grep -q "مؤقت النوم" /tmp/uix.xml && echo "SLEEPDLG: yes" || echo "SLEEPDLG: no"
 shot u08d2-sleep-dialog
 tap_text "اكتب الدقائق" ; sleep 1
 adb shell input text 7; sleep 1
 tap_text "تشغيل" ; sleep 1
 shot u08d3-sleep-7min-set
 show_bar
-tap_text "🔒" || { reach_btn "🔒" && tap_text "🔒"; } ; sleep 1
+tap_text "🔒" || adb shell input tap 84 32
+sleep 1
+state lock
 shot u08e-locked
-adb shell input tap 160 300; sleep 1
+adb shell input tap 160 180; sleep 1
 shot u08f-locked-tap-shows-unlock
 adb shell input tap 40 320; sleep 2
 # download: tap the bar download button and verify the file lands
@@ -83,10 +89,10 @@ shot u08g-download-started
 show_bar
 state t01
 shot t01-bar-visible
-adb shell input tap 160 300; sleep 0.6
+adb shell input tap 160 180; sleep 0.6
 state t03
 shot t03-first-tap-hides-bar-only
-adb shell input tap 160 300; sleep 0.6
+adb shell input tap 160 180; sleep 0.6
 state t04
 shot t04-second-tap-shows-bar
 adb shell screencap -p /sdcard/t4.png; sleep 5; adb shell screencap -p /sdcard/t5.png
@@ -101,9 +107,9 @@ adb pull /sdcard/t7.png shots-out/t07-still-playing-2.png >/dev/null 2>&1
 show_bar
 adb shell input swipe 40 580 250 580 400; sleep 1
 shot t02-after-drag-seek-bar
-adb shell input tap 160 300; sleep 0.6
+adb shell input tap 160 180; sleep 0.6
 state postdrag1
-adb shell input tap 160 300; sleep 3
+adb shell input tap 160 180; sleep 3
 state postdrag2
 shot t05-small-drag
 adb shell input tap 40 320; sleep 2
