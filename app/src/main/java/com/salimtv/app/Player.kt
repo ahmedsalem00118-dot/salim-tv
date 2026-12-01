@@ -248,7 +248,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
     val resumeFr = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(controls, resumeAsk) {
         delay(if (resumeAsk) 150 else 80)
-        if (resumeAsk) { repeat(8) { if (BarFocus.n <= 0) { runCatching { resumeFr.requestFocus() }; delay(250) } } }
+        if (resumeAsk) { repeat(5) { runCatching { resumeFr.requestFocus() }; delay(200) } }
         else if (controls) runCatching { playFocus.requestFocus() } else runCatching { rootFocus.requestFocus() }
     }
 

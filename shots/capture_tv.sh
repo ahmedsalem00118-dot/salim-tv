@@ -85,7 +85,7 @@ dumpui && grep -c 'text="+10s"' /tmp/uix.xml | sed 's/^/SEEK-LEAK-COUNT /'
 shot tv14-sleep-dialog-after-RIGHT
 adb shell input keyevent KEYCODE_BACK; sleep 1.5
 adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5
-adb shell input tap 124 86; sleep 1.5
+adb shell input tap 126 72; sleep 1.5
 state tvH-locked
 shot tv15-locked
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1.5
