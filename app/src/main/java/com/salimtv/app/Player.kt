@@ -300,7 +300,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             }
             // Mouse click or touch on the video toggles play/pause
             if (!App.inPip) Box(Modifier.fillMaxSize().pointerInput(locked) {
-                detectTapGestures(onTap = { if (locked) lockHint++ else if (controls) controls = false else toggle() })
+                detectTapGestures(onTap = { if (locked) lockHint++ else if (controls) controls = false else { val wasPlaying = player.isPlaying; toggle(); if (wasPlaying) { controls = true; touch++ } } })
             }.pointerInput(locked) {
                 if (!locked) {
                     var right = false; var acc = 0f

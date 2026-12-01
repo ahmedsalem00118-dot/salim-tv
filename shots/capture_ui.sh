@@ -80,7 +80,7 @@ adb shell input tap 160 300; sleep 1
 shot t03-first-tap-hides-bar-only
 adb shell screencap -p /sdcard/t4.png; sleep 3; adb shell screencap -p /sdcard/t5.png
 adb shell md5sum /sdcard/t4.png /sdcard/t5.png | awk '{print "PLAYING-CHECK " $1}'
-adb shell input tap 160 300; sleep 2
+adb shell input tap 160 300; sleep 7
 adb shell screencap -p /sdcard/t6.png; sleep 3; adb shell screencap -p /sdcard/t7.png
 adb shell md5sum /sdcard/t6.png /sdcard/t7.png | awk '{print "AFTER-TAP-CHECK " $1}'
 shot t04-after-second-tap-paused
