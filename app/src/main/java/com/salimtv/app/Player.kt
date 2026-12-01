@@ -16,6 +16,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -405,7 +406,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                                         if (dur > 0) { player.seekTo((o.x / size.width * dur).toLong().coerceIn(0L, dur)); touch++ }
                                     }
                                 }.pointerInput(dur) {
-                                    androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                                    detectHorizontalDragGestures(
                                         onDragStart = { o -> if (dur > 0) { player.seekTo((o.x / size.width * dur).toLong().coerceIn(0L, dur)); touch++ } }
                                     ) { change, _ ->
                                         if (dur > 0) { player.seekTo((change.position.x / size.width * dur).toLong().coerceIn(0L, dur)); touch++ }
