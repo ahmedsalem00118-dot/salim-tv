@@ -424,9 +424,14 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                                 },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Box(Modifier.fillMaxWidth().height((16 * sc).dp).background(Color(0x55FFFFFF), RoundedCornerShape(9.dp))) {
+                                Box(Modifier.fillMaxWidth().height((16 * sc).dp).background(Color(0xFF1A0B38), RoundedCornerShape(9.dp))) {
+                                    Box(Modifier.fillMaxWidth().height((3 * sc).dp).align(Alignment.TopCenter).background(Color(0x66000000), RoundedCornerShape(9.dp)))
+                                    Box(Modifier.fillMaxWidth().height((2 * sc).dp).align(Alignment.BottomCenter).background(Color(0x22FFFFFF), RoundedCornerShape(9.dp)))
                                     val f = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
-                                    Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(Gold, RoundedCornerShape(9.dp)))
+                                    Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(Brush.verticalGradient(listOf(Color(0xFF7E54D8), Color(0xFF45249A))), RoundedCornerShape(9.dp))) {
+                                        Box(Modifier.fillMaxWidth().height((5 * sc).dp).align(Alignment.TopCenter).padding(horizontal = 4.dp).background(Brush.verticalGradient(listOf(Color(0x59FFFFFF), Color(0x00FFFFFF))), RoundedCornerShape(9.dp)))
+                                        Box(Modifier.size((15 * sc).dp).align(Alignment.CenterEnd).offset(x = (7 * sc).dp).background(Brush.verticalGradient(listOf(Color(0xFFB08CFF), Color(0xFF5B2EA6))), RoundedCornerShape(50)).border(1.5.dp, Color(0xCCFFFFFF), RoundedCornerShape(50)))
+                                    }
                                 }
                             }
                             Text(fmtTime(dur), color = Color.White, fontSize = (12 * sc).sp)
@@ -463,7 +468,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                     }
                 }
             }
-            if (controls && !locked && !resumeAsk && !App.inPip) Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (controls && !locked && !resumeAsk && !App.inPip) Row(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 56.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 if (!req.live || player.isCurrentMediaItemSeekable) GlassOrb(52.dp, "back10c", { if (req.live) { player.seekTo((player.currentPosition - 10000).coerceAtLeast(0)); touch++ } else seekBy(-10000) }) { Text("⏪ 10", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
                 Box(Modifier.focusRequester(playFocus)) {
                     GlassOrb(72.dp, "ppc", { toggle() }) { Text(if (playing) "⏸" else "▶", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold) }

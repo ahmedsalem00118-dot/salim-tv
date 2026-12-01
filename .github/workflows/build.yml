@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: [main, release-2.12, v2.13-lists-remote, v2.14-ui, v2.15-trial, v2.16-sub-status, v2.18, v2.19]
+    branches: [main, release-2.12, v2.13-lists-remote, v2.14-ui, v2.15-trial, v2.16-sub-status, v2.18, v2.19, v2.20]
   workflow_dispatch:
 permissions:
   contents: write
@@ -38,7 +38,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SalimTV-2.19
+          name: SalimTV-2.20
           path: SalimTV.apk
       - name: Publish release
         if: github.ref == 'refs/heads/main'
@@ -46,4 +46,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --cleanup-tag -y || true
-          gh release create latest SalimTV.apk --title "Salim TV (latest) 2.19" --notes "2.19: glass 3D translucent center controls (-10 / play-pause / +10), glass lock button at the top next to close, visible edge bars while swiping (right = volume, left = brightness), play/+-10/lock removed from the bottom bar so every remaining button fits on screen. Rollback: tag android-v2.18 (then android-v2.17)." --latest
+          gh release create latest SalimTV.apk --title "Salim TV (latest) 2.20" --notes "2.20: center +/-10 orbs spread wider apart from the pause orb (mid-screen left/right), seek bar is now a darker purple 3D bar with a raised thumb. Includes all 2.19 items (glass center controls, top lock, edge swipe bars, download button). Rollback: tag android-v2.19 (then android-v2.17)." --latest
