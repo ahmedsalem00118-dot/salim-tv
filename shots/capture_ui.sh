@@ -135,6 +135,9 @@ shot s03-series-other-orientation
 # (fresh launch: deterministic home landing, resume data persists in storage)
 adb shell am start -n com.salimtv.app/.MainActivity; sleep 10
 tap_text "الرئيسية" ; sleep 4
+adb shell input swipe 320 260 320 40 400; sleep 1
+adb shell input swipe 320 260 320 40 400; sleep 1
+adb shell input swipe 320 260 320 40 400; sleep 2
 shot u13-home-continue-watching
 tap_text "أفلام" && sleep 6
 shot u14-movies-default-cont
