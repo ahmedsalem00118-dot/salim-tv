@@ -184,7 +184,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
         val rcv = object : BroadcastReceiver() {
             override fun onReceive(c: Context?, i: Intent?) {
                 when (i?.getStringExtra("c")) {
-                    "toggle" -> if (player.isPlaying) player.pause() else player.play()
+                    "toggle" -> if (player.playWhenReady) player.pause() else player.play()
                     "back" -> if (!reqS.value.live) player.seekTo((player.currentPosition - 10000).coerceAtLeast(0))
                     "fwd" -> if (!reqS.value.live) player.seekTo(player.currentPosition + 10000)
                 }
@@ -247,7 +247,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
     val isEp = req.key.startsWith("ep:")
     fun goNext() { if (idx < queue.lastIndex) { App.saveProgress(req, player.currentPosition, dur); idx += 1; touch++ } }
     fun goPrev() { if (idx > 0) { App.saveProgress(req, player.currentPosition, dur); idx -= 1; touch++ } }
-    fun toggle() { if (player.isPlaying) player.pause() else player.play(); touch++ }
+    fun toggle() { if (player.playWhenReady) player.pause() else player.play(); touch++ }
 
     BackHandler { if (locked) lockHint++ else if (controls) controls = false else onClose() }
 
@@ -300,7 +300,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             }
             // Mouse click or touch on the video toggles play/pause
             if (!App.inPip) Box(Modifier.fillMaxSize().pointerInput(locked) {
-                detectTapGestures(onTap = { if (locked) lockHint++ else if (controls) controls = false else { val wasPlaying = player.isPlaying; toggle(); if (wasPlaying) { controls = true; touch++ } } })
+                detectTapGestures(onTap = { if (locked) lockHint++ else if (controls) controls = false else { val wasPlaying = player.playWhenReady; toggle(); if (wasPlaying) { controls = true; touch++ } } })
             }.pointerInput(locked) {
                 if (!locked) {
                     var right = false; var acc = 0f
