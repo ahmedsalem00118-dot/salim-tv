@@ -303,7 +303,7 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                 // sidebar
                 Column((if (phoneUi && portraitUi) (if (showCats) Modifier.fillMaxHeight().fillMaxWidth(0.55f) else Modifier.fillMaxHeight().width(0.dp))
                        else if (phoneUi) Modifier.fillMaxHeight().fillMaxWidth(0.28f).widthIn(min = 150.dp)
-                       else Modifier.fillMaxHeight().fillMaxWidth(0.24f).widthIn(min = 140.dp, max = 340.dp)).clipToBounds().background(sideBg)) {
+                       else Modifier.fillMaxHeight().fillMaxWidth(0.24f).widthIn(min = 140.dp, max = 340.dp)).clipToBounds().background(if (phoneUi) sideBg else Color(0xE61A1411))) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).background(ChipBg, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(kindLabel, color = Color.Gray, fontSize = 11.sp)
@@ -354,12 +354,12 @@ fun SideRow(label: String, count: String, selected: Boolean, screen: String, key
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = if (ph) 2.dp else 1.dp).clip(RoundedCornerShape(10.dp))
             .tvClick(screen, key, shape = RoundedCornerShape(10.dp), onFocusChange = { foc = it }, extFr = extFr, onClick = onClick)
-            .background(if (ph) Brush.verticalGradient(if (selected) listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0)) else listOf(Color(0xFF2A3350), Color(0xFF1A2036))) else Brush.verticalGradient(listOf(if (selected) Orange else Color.Transparent, if (selected) Orange else Color.Transparent)))
+            .background(if (ph) Brush.verticalGradient(if (selected) listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0)) else listOf(Color(0xFF2A3350), Color(0xFF1A2036))) else (if (selected) Brush.verticalGradient(listOf(Color(0x66FF9D1C), Color(0x33FF9D1C))) else glassFill()))
             .padding(horizontal = if (ph) 8.dp else 12.dp, vertical = if (ph) 7.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        MarqueeText(label, foc || ph, color = if (selected && !ph) OrangeText else Color.White, fontSize = if (ph) (12 * sc).sp else 17.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-        if (count.isNotEmpty()) Text(count, color = if (selected && !ph) OrangeText else Color(0xFFB8BCC8), fontSize = if (ph) (9 * sc).sp else 12.sp, fontFamily = Mono, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+        MarqueeText(label, foc || ph, color = Color.White, fontSize = if (ph) (12 * sc).sp else 17.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
+        if (count.isNotEmpty()) Text(count, color = Color(0xFFD8CFC6), fontSize = if (ph) (9 * sc).sp else 12.sp, fontFamily = Mono, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
     }
 }
 

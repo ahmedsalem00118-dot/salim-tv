@@ -4,6 +4,8 @@ import android.content.Context
 import android.provider.Settings
 import android.util.Base64
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -184,17 +186,21 @@ fun LicenseGate() {
     val st = LicenseMgr.status
     androidx.activity.compose.BackHandler(enabled = LicenseMgr.showEntry && st != LicenseMgr.S.Locked) { LicenseMgr.showEntry = false }
     Column(
-        Modifier.fillMaxSize().background(Bg).padding(28.dp),
+        Modifier.fillMaxSize().background(glassBackdrop()).padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         NeonLogo(40.sp)
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(18.dp))
+        Column(
+            Modifier.widthIn(max = 520.dp).clip(RoundedCornerShape(22.dp)).background(glassFill()).border(1.dp, GlassStroke, RoundedCornerShape(22.dp)).padding(26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
         when {
             st == LicenseMgr.S.Checking && !LicenseMgr.showEntry -> Text(tr("جاري التحقق...", "Checking..."), color = Color.Gray, fontSize = 16.sp)
             st == LicenseMgr.S.NeedsInternet && !LicenseMgr.showEntry -> {
                 Text(tr("محتاج اتصال بالإنترنت للتحقق", "An internet connection is needed to verify"), color = Color.White, fontSize = 18.sp)
                 Spacer(Modifier.height(14.dp))
-                Btn(tr("إعادة المحاولة", "Retry"), "license", "retry", autoFocus = true) { LicenseMgr.retry() }
+                GBtn(tr("إعادة المحاولة", "Retry"), "license", "retry", true, autoFocus = true) { LicenseMgr.retry() }
             }
             else -> {
                 var code by remember { mutableStateOf("") }
@@ -210,12 +216,13 @@ fun LicenseGate() {
                 if (LicenseMgr.error.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(LicenseMgr.error, color = Color(0xFFFF8A80)) }
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Btn(if (LicenseMgr.busy) tr("جاري...", "Working...") else tr("تفعيل", "Activate"), "license", "go") { LicenseMgr.redeem(code) }
-                    if (st != LicenseMgr.S.Locked) Btn(tr("رجوع", "Back"), "license", "back") { LicenseMgr.showEntry = false }
+                    GBtn(if (LicenseMgr.busy) tr("جاري...", "Working...") else tr("تفعيل", "Activate"), "license", "go", true) { LicenseMgr.redeem(code) }
+                    if (st != LicenseMgr.S.Locked) GBtn(tr("رجوع", "Back"), "license", "back", false) { LicenseMgr.showEntry = false }
                 }
                 Spacer(Modifier.height(20.dp))
                 Text(tr("كود الجهاز: ", "Device code: ") + LicenseMgr.shortId, color = Color.Gray, fontSize = 13.sp)
             }
+        }
         }
     }
 }
@@ -235,4 +242,16 @@ fun SalimSubCard() {
         Text(tr("اشتراك Salim TV", "Salim TV subscription"), color = Color.Gray, fontSize = 13.sp)
         Text(LicenseMgr.statusLine(), color = Color.White, fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
     }
+}
+
+/** Glass-style button for the activation screen: orange pill when primary, smoked glass otherwise. */
+@Composable
+fun GBtn(text: String, screen: String, key: String, primary: Boolean, autoFocus: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Box(
+        Modifier.tvClick(screen, key, autoFocus, shape, onClick = onClick)
+            .background(if (primary) Brush.verticalGradient(listOf(Color(0xFFFFC27A), Color(0xFFFF9D1C))) else glassFill())
+            .padding(horizontal = 30.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) { Text(text, color = if (primary) Color(0xFF2A1700) else Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
 }

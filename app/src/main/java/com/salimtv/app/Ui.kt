@@ -44,6 +44,12 @@ val Bg = Color(0xFF0B1230)
 val CardBg = Color(0xFF0F1738)
 val ChipBg = Color(0xFF0A0F26)
 val Outline = Color(0xFF1B2550)
+val GlassTop = Color(0xFF2A211C)
+val GlassBot = Color(0xFF0F0B09)
+val GlassStroke = Color(0x40FFFFFF)
+val GlassOrange = Color(0xFFFF8A2B)
+fun glassFill() = Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x14FFFFFF)))
+fun glassBackdrop() = Brush.radialGradient(listOf(Color(0xFF3A2C22), Color(0xFF17110D), GlassBot), radius = 1400f)
 val Mono = androidx.compose.ui.text.font.FontFamily.Monospace
 
 /** Remembers list/grid scroll positions so Back returns to the same spot (list keeps its place). */
@@ -83,7 +89,7 @@ fun Modifier.tvClick(
     val focused by src.collectIsFocusedAsState()
     val hovered by src.collectIsHoveredAsState()
     val on = focused || hovered
-    val scale by animateFloatAsState(if (on) 1.06f else 1f, androidx.compose.animation.core.tween(110), label = "focusScale")
+    val scale by animateFloatAsState(if (on) 1.07f else 1f, androidx.compose.animation.core.tween(80, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "focusScale")
     val ownFr = remember { FocusRequester() }
     val fr = extFr ?: ownFr
     if (key != null) {

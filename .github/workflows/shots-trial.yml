@@ -1,7 +1,7 @@
 name: shots-trial
 on:
   push:
-    branches: [v2.15-trial]
+    branches: [v2.15-trial, glass]
 jobs:
   shots:
     runs-on: ubuntu-latest

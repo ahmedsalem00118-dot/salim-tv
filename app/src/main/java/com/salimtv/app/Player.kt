@@ -422,11 +422,11 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                     }
                 }
             }
-            androidx.compose.animation.AnimatedVisibility(controls && !locked && !resumeAsk && !App.inPip, Modifier.align(Alignment.BottomCenter), enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(150)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120))) {
+            androidx.compose.animation.AnimatedVisibility(controls && !locked && !resumeAsk && !App.inPip, Modifier.align(Alignment.BottomCenter), enter = androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(100)), exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(80))) {
                 val dm = ctx.resources.displayMetrics
                 val sc = (minOf(dm.widthPixels, dm.heightPixels) / dm.density / 400f).coerceIn(0.7f, 1.3f)
                 Column(
-                    Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF4A2D96), Color(0xFF1C0F45)))).padding((8 * sc).dp),
+                    Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xE61E1612), Color(0xF20F0B09)))).padding((8 * sc).dp),
                     verticalArrangement = Arrangement.spacedBy((4 * sc).dp)
                 ) {
                     MarqueeText(req.title, true, Color.White, (16 * sc).sp)
@@ -447,13 +447,13 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                                 },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Box(Modifier.fillMaxWidth().height((16 * sc).dp).background(Color(0xFF1A0B38), RoundedCornerShape(9.dp))) {
+                                Box(Modifier.fillMaxWidth().height((16 * sc).dp).background(Color(0xFF241B16), RoundedCornerShape(9.dp))) {
                                     Box(Modifier.fillMaxWidth().height((3 * sc).dp).align(Alignment.TopCenter).background(Color(0x66000000), RoundedCornerShape(9.dp)))
                                     Box(Modifier.fillMaxWidth().height((2 * sc).dp).align(Alignment.BottomCenter).background(Color(0x22FFFFFF), RoundedCornerShape(9.dp)))
                                     val f = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
-                                    Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(Brush.verticalGradient(listOf(Color(0xFF7E54D8), Color(0xFF45249A))), RoundedCornerShape(9.dp))) {
+                                    Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(Brush.verticalGradient(listOf(Color(0xFFFFB347), Color(0xFFE07A00))), RoundedCornerShape(9.dp))) {
                                         Box(Modifier.fillMaxWidth().height((5 * sc).dp).align(Alignment.TopCenter).padding(horizontal = 4.dp).background(Brush.verticalGradient(listOf(Color(0x59FFFFFF), Color(0x00FFFFFF))), RoundedCornerShape(9.dp)))
-                                        Box(Modifier.size((15 * sc).dp).align(Alignment.CenterEnd).offset(x = (7 * sc).dp).background(Brush.verticalGradient(listOf(Color(0xFFB08CFF), Color(0xFF5B2EA6))), RoundedCornerShape(50)).border(1.5.dp, Color(0xCCFFFFFF), RoundedCornerShape(50)))
+                                        Box(Modifier.size((15 * sc).dp).align(Alignment.CenterEnd).offset(x = (7 * sc).dp).background(Brush.verticalGradient(listOf(Color(0xFFFFD08A), Color(0xFFE07A00))), RoundedCornerShape(50)).border(1.5.dp, Color(0xCCFFFFFF), RoundedCornerShape(50)))
                                     }
                                 }
                             }
@@ -513,8 +513,8 @@ fun GlassOrb(size: androidx.compose.ui.unit.Dp, key: String, onClick: () -> Unit
     Box(
         Modifier.size(size)
             .tvClick("player", key, shape = RoundedCornerShape(50), onClick = onClick)
-            .background(Brush.verticalGradient(listOf(Color(0x59B088FF), Color(0x59401FA8))), RoundedCornerShape(50))
-            .border(1.5.dp, Brush.verticalGradient(listOf(Color(0xCCFFFFFF), Color(0x55281870))), RoundedCornerShape(50)),
+            .background(Brush.verticalGradient(listOf(Color(0x59FFFFFF), Color(0x26FFFFFF))), RoundedCornerShape(50))
+            .border(1.5.dp, Brush.verticalGradient(listOf(Color(0xCCFFFFFF), Color(0x33FFFFFF))), RoundedCornerShape(50)),
         contentAlignment = Alignment.Center
     ) {
         Box(Modifier.fillMaxSize().padding(4.dp).background(Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x00FFFFFF))), RoundedCornerShape(50)))
@@ -574,23 +574,22 @@ fun PCcBtn(sc: Float, onClick: () -> Unit) {
 private fun Modifier.androidx_border(): Modifier = this.then(Modifier.border(androidx.compose.foundation.BorderStroke(2.dp, Color.White), RoundedCornerShape(3.dp)))
 
 
-/** Raised 3D look for player bar buttons: depth edge, gloss, shadow, and a pop when focused with the remote. */
+/** Glass look for player bar buttons: translucent smoked glass, light edge, no live blur (cheap on TV chips), orange fill + pop when focused. */
 @Composable
 fun Modifier.p3d(key: String, shape: androidx.compose.ui.graphics.Shape, extFr: androidx.compose.ui.focus.FocusRequester?, onClick: () -> Unit): Modifier {
     var foc by remember { mutableStateOf(false) }
-    val pop by androidx.compose.animation.core.animateFloatAsState(if (foc) 1.14f else 1f, androidx.compose.animation.core.tween(110), label = "pop3d")
+    val pop by androidx.compose.animation.core.animateFloatAsState(if (foc) 1.14f else 1f, androidx.compose.animation.core.tween(80, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "pop3d")
     return this
         .graphicsLayer { scaleX = pop; scaleY = pop }
-        .shadow(if (foc) 12.dp else 4.dp, shape)
+        .shadow(if (foc) 10.dp else 2.dp, shape)
         .tvClick("player", key, false, shape, onFocusChange = { foc = it; BarFocus.n += if (it) 1 else -1; if (BarFocus.n < 0) BarFocus.n = 0 }, extFr = extFr, onClick = onClick)
-        .background(Color(0xFF2C1670), shape)
-        .padding(bottom = 3.dp)
-        .background(Brush.verticalGradient(if (foc) listOf(Color(0xFFC3A4FF), Color(0xFF8456F0)) else listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0))), shape)
+        .background(Color(0xCC15100D), shape)
+        .background(if (foc) Brush.verticalGradient(listOf(Color(0xFFFFB347), Color(0xFFE8801A))) else Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x14FFFFFF))), shape)
         .drawBehind {
             drawRoundRect(
-                Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x00FFFFFF)), endY = size.height * 0.6f),
+                Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color(0x00FFFFFF)), endY = size.height * 0.6f),
                 topLeft = androidx.compose.ui.geometry.Offset(3f, 2f),
-                size = androidx.compose.ui.geometry.Size(size.width - 6f, size.height * 0.55f),
+                size = androidx.compose.ui.geometry.Size(size.width - 6f, size.height * 0.5f),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
             )
         }
