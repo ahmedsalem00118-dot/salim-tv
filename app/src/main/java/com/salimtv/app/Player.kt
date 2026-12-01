@@ -239,6 +239,8 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
     LaunchedEffect(edgeVol) { if (edgeVol >= 0f) { delay(1200); edgeVol = -1f } }
     LaunchedEffect(edgeBri) { if (edgeBri >= 0f) { delay(1200); edgeBri = -1f } }
     LaunchedEffect(Unit) { delay(100); runCatching { rootFocus.requestFocus() } }
+    val unlockFr = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(lockHint) { if (locked && lockHint > 0) { delay(120); runCatching { unlockFr.requestFocus() } } }
     val resumeFr = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(controls, resumeAsk) {
         delay(if (resumeAsk) 150 else 80)
@@ -266,7 +268,13 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                 .focusRequester(rootFocus)
                 .onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                    if (resumeAsk) return@onPreviewKeyEvent false
+                    if (resumeAsk || sleepDlg) return@onPreviewKeyEvent false
+                    if (locked) {
+                        if (lockHint > 0 && (e.key == Key.Enter || e.key == Key.NumPadEnter || e.key == Key.DirectionCenter || e.key == Key.Spacebar)) return@onPreviewKeyEvent false
+                        if (e.key == Key.Enter || e.key == Key.NumPadEnter || e.key == Key.DirectionCenter || e.key == Key.Spacebar ||
+                            e.key == Key.DirectionUp || e.key == Key.DirectionDown || e.key == Key.DirectionLeft || e.key == Key.DirectionRight) { lockHint++; return@onPreviewKeyEvent true }
+                        return@onPreviewKeyEvent false
+                    }
                     if (controls) touch++
                     when (e.key) {
                         Key.MediaPlayPause -> { toggle(); true }
@@ -395,7 +403,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                     }
                 }
             }
-            if (locked && lockHint > 0) Box(Modifier.align(Alignment.CenterStart).padding(16.dp).size(56.dp).tvClick("player", "unlock", shape = RoundedCornerShape(50)) { locked = false; lockHint = 0 }
+            if (locked && lockHint > 0) Box(Modifier.align(Alignment.CenterStart).padding(16.dp).size(56.dp).tvClick("player", "unlock", shape = RoundedCornerShape(50), extFr = unlockFr) { locked = false; lockHint = 0 }
                 .background(Color(0xCC4A2D96), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("🔓", fontSize = 24.sp) }
             if (resumeAsk) Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
                 Column(Modifier.background(Color(0xFF1C0F45), RoundedCornerShape(18.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
