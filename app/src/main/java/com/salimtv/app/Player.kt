@@ -84,6 +84,7 @@ private fun cycleSubs(p: ExoPlayer): String? {
     }
 }
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, onClose: () -> Unit) {
     val ctx = LocalContext.current
