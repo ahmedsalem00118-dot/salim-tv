@@ -41,7 +41,7 @@ shot tv01-home
 tap_text "أفلام" && sleep 10
 shot tv02-movies-category-list
 sleep 2
-tap_text "رقم 361" || tap_text "رقم 41"; sleep 7
+adb shell input tap 110 300; sleep 7
 shot tv03-detail
 tap_text "تشغيل" || { adb shell input keyevent KEYCODE_DPAD_DOWN; adb shell input keyevent KEYCODE_DPAD_CENTER; }
 sleep 25
