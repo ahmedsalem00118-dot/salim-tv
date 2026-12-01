@@ -1,6 +1,9 @@
 package com.salimtv.app
 
 import android.content.Context
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -11,7 +14,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -276,19 +285,50 @@ fun RadioMiniCard(onPlay: (Item) -> Unit, onOpenRadio: () -> Unit, modifier: Mod
 
 @Composable
 fun WebBottomBar(tabs: List<Tab>, current: Tab, onTab: (Tab) -> Unit) {
-    Row(Modifier.fillMaxWidth().background(ChipBg).border(1.dp, Color(0x22FFFFFF)).padding(horizontal = 6.dp, vertical = 6.dp)) {
+    val den = LocalDensity.current
+    var barRootX by remember { mutableStateOf<Float?>(null) }
+    val slots = remember { mutableStateMapOf<Tab, Pair<Float, Float>>() } // center-x and width relative to the bar, px
+    val bubbleX = remember { Animatable(0f) }
+    val bubbleW = remember { Animatable(0f) }
+    val ready = slots[current] != null && barRootX != null
+    LaunchedEffect(current, ready) {
+        val rootX = barRootX ?: return@LaunchedEffect
+        val slot = slots[current] ?: return@LaunchedEffect
+        val cx = slot.first - rootX
+        if (bubbleW.value <= 0f) { bubbleX.snapTo(cx); bubbleW.snapTo(slot.second) }
+        else {
+            // liquid slide: position moves fast, width lags a touch so the bubble stretches while moving
+            launch { bubbleX.animateTo(cx, tween(160, easing = FastOutSlowInEasing)) }
+            launch { bubbleW.animateTo(slot.second, tween(240, easing = FastOutSlowInEasing)) }
+        }
+    }
+    Box(Modifier.fillMaxWidth().background(ChipBg).border(1.dp, Color(0x22FFFFFF))
+        .onGloballyPositioned { barRootX = it.positionInRoot().x }) {
+        if (ready && bubbleW.value > 0f) {
+            Box(
+                Modifier.align(Alignment.CenterStart)
+                    .offset { IntOffset((bubbleX.value - bubbleW.value / 2f).roundToInt(), 0) }
+                    .width(with(den) { bubbleW.value.toDp() }.let { it - 4.dp }.coerceAtLeast(24.dp))
+                    .height(54.dp)
+                    .clip(RoundedCornerShape(27.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0xFFFFB347), Color(0xFFE07A00))))
+            )
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
         tabs.forEach { t ->
             val sel = t == current
             val icon = when (t) { Tab.Home -> "🏠"; Tab.Live -> "📺"; Tab.Movies -> "🎬"; Tab.Series -> "🗂"; Tab.Radio -> "📻"; Tab.Search -> "🔍"; Tab.Settings -> "⚙️" }
             Column(
                 Modifier.weight(1f).padding(horizontal = 2.dp)
+                    .onGloballyPositioned { c -> slots[t] = (c.positionInRoot().x + c.size.width / 2f) to c.size.width.toFloat() }
                     .tvClick("tabs", t.name, autoFocus = t == Tab.Home, shape = RoundedCornerShape(14.dp)) { onTab(t) }
-                    .background(if (sel) Color(0x332F6BFF) else Color.Transparent, RoundedCornerShape(14.dp)).padding(vertical = 6.dp),
+                    .padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(icon, fontSize = 18.sp)
-                Text(tr(t.ar, t.en), color = if (sel) Gold else Color(0xFF9AA0B4), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(tr(t.ar, t.en), color = if (sel) Color.White else Color(0xFF9AA0B4), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
+        }
         }
     }
 }
