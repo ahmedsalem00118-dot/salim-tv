@@ -4,6 +4,8 @@ import android.content.Context
 import android.provider.Settings
 import android.util.Base64
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.*
@@ -186,7 +188,7 @@ fun LicenseGate() {
     val st = LicenseMgr.status
     androidx.activity.compose.BackHandler(enabled = LicenseMgr.showEntry && st != LicenseMgr.S.Locked) { LicenseMgr.showEntry = false }
     Column(
-        Modifier.fillMaxSize().background(glassBackdrop()).padding(28.dp),
+        Modifier.fillMaxSize().background(glassBackdrop()).verticalScroll(rememberScrollState()).padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         NeonLogo(40.sp)

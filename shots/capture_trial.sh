@@ -33,12 +33,14 @@ shot t01-home-trial-banner
 tap_text "تفعيل" && sleep 3
 shot t02-activate-screen
 tap_text "XXXX-XXXX-XXXX" && sleep 1 && adb shell input text "WRONG-CODE-0000" && sleep 1 && adb shell input keyevent KEYCODE_BACK && sleep 1
+adb shell input swipe 320 260 320 90; sleep 1
 tap_text "تفعيل" && sleep 4
 shot t03-wrong-code
 # correct code
 tap_text "WRONG" && sleep 1
 for i in $(seq 1 15); do adb shell input keyevent KEYCODE_DEL; done
 adb shell input text "TEST-CODE-0001"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input swipe 320 260 320 90; sleep 1
 tap_text "تفعيل" && sleep 5
 shot t04-activated-home-no-banner
 # expired: cached answer is replaced on next start
