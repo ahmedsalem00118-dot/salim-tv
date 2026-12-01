@@ -61,14 +61,14 @@ sleep 3
 adb shell input swipe 70 420 70 250 300; shot u08c-swipe-left-brightness
 show_bar
 shot u08cc-bar-cc
-reach_btn "⏲" && tap_text "⏲" ; sleep 1
+tap_text "⏲" || { reach_btn "⏲" && tap_text "⏲"; } ; sleep 1
 shot u08d2-sleep-dialog
 tap_text "اكتب الدقائق" ; sleep 1
 adb shell input text 7; sleep 1
 tap_text "تشغيل" ; sleep 1
 shot u08d3-sleep-7min-set
 show_bar
-reach_btn "🔒" && tap_text "🔒" ; sleep 1
+tap_text "🔒" || { reach_btn "🔒" && tap_text "🔒"; } ; sleep 1
 shot u08e-locked
 adb shell input tap 160 300; sleep 1
 shot u08f-locked-tap-shows-unlock
