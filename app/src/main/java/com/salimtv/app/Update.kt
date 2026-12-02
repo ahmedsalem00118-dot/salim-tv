@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -42,6 +43,9 @@ object UpdateMgr {
         val tag = if (BuildConfig.APPLICATION_ID.endsWith(".test")) "test" else "latest"
         return "https://api.github.com/repos/ahmedsalem00118-dot/salim-tv/releases/tags/$tag"
     }
+
+    /** Plain version number such as 2.33 (no " test" suffix); sent to the licence server. */
+    fun versionNumber(): String = installed().joinToString(".")
 
     private fun installed(): List<Int> =
         Regex("(\\d+(?:\\.\\d+)+)").find(BuildConfig.VERSION_NAME)?.value?.split(".")?.map { it.toInt() } ?: listOf(0)
@@ -208,6 +212,56 @@ fun UpdateOverlay() {
                     Btn(tr("تمام", "OK"), "update", "err-ok", autoFocus = true) { UpdateMgr.dismiss() }
                 }
                 else -> {}
+            }
+        }
+    }
+}
+
+/** Blocking "must update" screen, shown instead of the app when the licence server flags this device.
+ * Only the update button works: no back, no skip. If the update channel says we are already on the newest
+ * version, the screen lifts (nothing newer to install). Uses the same download/install path as the update tile. */
+@Composable
+fun ForceUpdateScreen() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    BackHandler(true) { }
+    LaunchedEffect(Unit) { UpdateMgr.check(scope) }
+    val ph = UpdateMgr.phase
+    LaunchedEffect(ph) { if (ph == UpdateMgr.Phase.NONE) LicenseMgr.forceUpdate = false }
+    Column(
+        Modifier.fillMaxSize().background(glassBackdrop()).padding(28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+    ) {
+        NeonLogo(40.sp)
+        Spacer(Modifier.height(18.dp))
+        Column(
+            Modifier.widthIn(max = 520.dp).clip(RoundedCornerShape(22.dp)).background(glassFill()).border(1.dp, GlassStroke, RoundedCornerShape(22.dp)).padding(26.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(tr("لازم تحدّث التطبيق عشان تكمل", "You must update to continue"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            Text(tr("في إصدار جديد جاهز", "A new version is ready"), color = Color.Gray, fontSize = 15.sp)
+            Spacer(Modifier.height(18.dp))
+            when (ph) {
+                UpdateMgr.Phase.DOWNLOADING -> Text(tr("بينزل التحديث… ", "Downloading… ") + (UpdateMgr.progress * 100).toInt() + "%", color = Color.White, fontSize = 17.sp)
+                UpdateMgr.Phase.NEED_PERM -> {
+                    Text(tr("اسمح بتثبيت التطبيقات من المصدر ده وارجع", "Allow installing from this source, then come back"), color = Color.Gray, fontSize = 14.sp)
+                    Spacer(Modifier.height(12.dp))
+                    GBtn(tr("فتح الإعدادات", "Open settings"), "force", "perm", true, autoFocus = true) { UpdateMgr.openPermSettings(ctx) }
+                    Spacer(Modifier.height(8.dp))
+                    GBtn(tr("تحديث", "Update"), "force", "go2", false) { UpdateMgr.download(ctx, scope) }
+                }
+                UpdateMgr.Phase.AVAILABLE, UpdateMgr.Phase.READY -> {
+                    GBtn(tr("تحديث", "Update"), "force", "go", true, autoFocus = true) { UpdateMgr.download(ctx, scope) }
+                    Spacer(Modifier.height(14.dp))
+                    Text(tr("الإصدار الحالي ", "Current ") + UpdateMgr.versionNumber() + tr(" ← المطلوب ", " → required ") + (UpdateMgr.info?.version ?: ""), color = Color.Gray, fontSize = 13.sp)
+                }
+                UpdateMgr.Phase.ERROR -> {
+                    Text(tr("تأكد من الإنترنت وحاول تاني", "Check your internet and try again"), color = Color(0xFFDF9A94), fontSize = 14.sp)
+                    Spacer(Modifier.height(12.dp))
+                    GBtn(tr("إعادة المحاولة", "Retry"), "force", "retry", true, autoFocus = true) { UpdateMgr.check(scope) }
+                }
+                else -> Text(tr("جاري التحقق...", "Checking..."), color = Color.Gray, fontSize = 16.sp)
             }
         }
     }

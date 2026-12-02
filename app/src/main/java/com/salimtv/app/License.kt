@@ -47,6 +47,9 @@ object LicenseMgr {
     var status by mutableStateOf(S.Checking)
     var expiresAt by mutableStateOf(0L)
     var showEntry by mutableStateOf(false)
+    /** Server asked this device to update (signed flag). Decided once per app start. */
+    var forceUpdate by mutableStateOf(false)
+    private var forceDone = false
     var busy by mutableStateOf(false)
     var error by mutableStateOf("")
 
@@ -83,7 +86,7 @@ object LicenseMgr {
             else -> tr("غير مفعّل", "Not active")
         }
     }
-    fun blocking() = status == S.Checking || status == S.NeedsInternet || status == S.Locked || showEntry
+    fun blocking() = forceUpdate || status == S.Checking || status == S.NeedsInternet || status == S.Locked || showEntry
     fun bannerVisible() = status == S.Trial && daysLeft <= 7 && !App.playerActive && !showEntry
 
     fun start(c: Context) {
@@ -116,7 +119,7 @@ object LicenseMgr {
         } finally { con.disconnect() }
     }
 
-    private fun base(): JSONObject = JSONObject().put("device_id", deviceId).put("platform", "android")
+    private fun base(): JSONObject = JSONObject().put("device_id", deviceId).put("platform", "android").put("app_version", UpdateMgr.versionNumber())
 
     private suspend fun refresh() {
         val r = runCatching { call("/v1/status", base()) }.getOrNull()
@@ -141,6 +144,7 @@ object LicenseMgr {
         if (!online && (now > validUntil || now < serverTime - DAY)) return false // stale cache or clock turned back
         if (online) prefs.edit().putString("payload", payload).putString("sig", sig).apply()
         expiresAt = exp
+        if (!forceDone) { forceUpdate = p.optBoolean("force_update", false); if (online) forceDone = true }
         val state = p.getString("state")
         status = when {
             state == "active" && exp > now -> S.Active
@@ -185,6 +189,7 @@ fun TrialBanner() {
 
 @Composable
 fun LicenseGate() {
+    if (LicenseMgr.forceUpdate) { ForceUpdateScreen(); return }
     val st = LicenseMgr.status
     androidx.activity.compose.BackHandler(enabled = LicenseMgr.showEntry && st != LicenseMgr.S.Locked) { LicenseMgr.showEntry = false }
     Column(

@@ -1,7 +1,7 @@
 name: shots-players
 on:
   push:
-    branches: [v232]
+    branches: [v233]
 jobs:
   shots:
     runs-on: ubuntu-latest
