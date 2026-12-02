@@ -716,7 +716,7 @@ private fun writeIndex(ctx: android.content.Context, ck: String, items: List<Ite
 fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) -> Unit) {
     val api = App.api ?: return
     val ctx = androidx.compose.ui.platform.LocalContext.current.applicationContext
-    val ck = api.server + api.user + kind
+    val ck = api.server + api.user + kind + "#2"
     var all by remember(ck) { mutableStateOf(sectionCache[ck]) }
     var err by remember(ck) { mutableStateOf<String?>(null) }
     var tries by remember(ck) { mutableIntStateOf(0) }
@@ -735,6 +735,14 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
         if (fresh) return@LaunchedEffect
         loading = true
         val hadCache = all != null
+        // 2.28: one request for the whole section first (what the global search does); per-category loading is the fallback.
+        val whole = withContext(Dispatchers.IO) { runCatching { api.items(kind, null) } }.getOrNull()?.takeIf { it.isNotEmpty() }
+        if (whole != null) {
+            all = whole; sectionCache[ck] = whole
+            withContext(Dispatchers.IO) { writeIndex(ctx, ck, whole) }
+            loading = false
+            return@LaunchedEffect
+        }
         val cats = withContext(Dispatchers.IO) { runCatching { api.categories(kind) } }.getOrNull().orEmpty()
         val acc = ArrayList<Item>()
         var fails = 0
@@ -759,8 +767,9 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
             if (result == null) err = r.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName } ?: "empty ($fails failed)"
         }
         if (result != null) {
-            all = result; sectionCache[ck] = result
-            withContext(Dispatchers.IO) { writeIndex(ctx, ck, result) }
+            all = result
+            // a partial index (some categories failed) is shown but not cached, so the next search retries
+            if (fails == 0) { sectionCache[ck] = result; withContext(Dispatchers.IO) { writeIndex(ctx, ck, result) } }
         }
         loading = false
     }
