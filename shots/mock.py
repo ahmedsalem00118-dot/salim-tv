@@ -70,6 +70,20 @@ class H(BaseHTTPRequestHandler):
 
     UPDATE_VERSION = ["2.24"]  # /__updatemode?v=X changes what /update.json serves
 
+    def do_POST(self):
+        u = urlparse(self.path)
+        if u.path == "/ai/consult":
+            n = int(self.headers.get("Content-Length", "0"))
+            import json as _j
+            try: q = _j.loads(self.rfile.read(n) or b"{}").get("text", "")
+            except Exception: q = ""
+            if "channel" in q or "sport" in q:
+                return self._json({"kind": "channel", "query": "beIN", "reply": "دي قنوات رياضية من عندك، اختار وشغّل.", "max_minutes": None})
+            if "series" in q:
+                return self._json({"kind": "series", "query": "مسلسل عربي", "reply": "دي مسلسلات قريبة من طلبك.", "max_minutes": None})
+            return self._json({"kind": "movie", "query": "فيلم عربي", "reply": "دي أفلام أكشن أقل من ساعتين من مكتبتك.", "max_minutes": 120})
+        self.send_response(404); self.end_headers()
+
     def do_GET(self):
         u = urlparse(self.path)
         if u.path == "/__updatemode":

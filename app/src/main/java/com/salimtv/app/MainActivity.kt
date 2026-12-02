@@ -182,6 +182,7 @@ fun Root() {
             WebBottomBar(tabs, tab) { tab = it }
         }
     }
+    if (top !is Screen.Play) AssistantOverlay(::open)
 }
 
 fun tabAccent(t: Tab): Color = when (t) {

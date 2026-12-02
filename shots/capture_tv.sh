@@ -120,5 +120,17 @@ sleep 6
 shot tv22-update-after-download
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
+# --- smart advisor ---
+tap_text "المستشار الذكي" && sleep 3
+shot tv23-assistant-open
+dumpui && grep -q 'اسأل' /tmp/uix.xml && echo "STATE-assistant-open: visible" || echo "STATE-assistant-open: hidden"
+tap_text "اكتب سؤالك…"; sleep 1; adb shell input text "action movie"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+tap_text "اسأل" && sleep 8
+shot tv24-assistant-results
+dumpui && grep -q 'أفلام أكشن' /tmp/uix.xml && echo "STATE-assistant-reply: visible" || echo "STATE-assistant-reply: hidden"
+dumpui && grep -q 'فيلم عربي' /tmp/uix.xml && echo "STATE-assistant-cards: visible" || echo "STATE-assistant-cards: hidden"
+tap_text "فيلم عربي طويل" && sleep 6
+shot tv25-assistant-opened
+adb shell input keyevent KEYCODE_BACK; sleep 2
 adb logcat -d -t 3000 > shots-out/logcat.txt || true
 grep -E "FATAL EXCEPTION" shots-out/logcat.txt | head -5 || true

@@ -157,8 +157,8 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
                             if (waiting) tr("فيه إصدار جديد جاهز", "A new version is ready") else tr("دور على آخر إصدار للتطبيق", "Check for the latest version"),
                             "home-tiles", "update", modifier = m, count = if (waiting) tr("جديد ", "NEW ") + UpdateMgr.info!!.version else "") { UpdateMgr.check(updScope) }
                     }
-                    if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { sections.forEachIndexed { i, t -> tile(i, t, Modifier.weight(1f)) }; updTile(Modifier.weight(1f)) }
-                    else { sections.forEachIndexed { i, t -> tile(i, t, Modifier.fillMaxWidth()) }; updTile(Modifier.fillMaxWidth()) }
+                    if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { sections.forEachIndexed { i, t -> tile(i, t, Modifier.weight(1f)) }; updTile(Modifier.weight(1f)); MenuTile("mic", tr("المستشار الذكي", "Smart Advisor"), tr("اسأل بصوتك عن فيلم أو قناة", "Ask by voice for a movie or channel"), "home-tiles", "assistant", modifier = Modifier.weight(1f)) { AssistMgr.open() } }
+                    else { sections.forEachIndexed { i, t -> tile(i, t, Modifier.fillMaxWidth()) }; updTile(Modifier.fillMaxWidth()); MenuTile("mic", tr("المستشار الذكي", "Smart Advisor"), tr("اسأل بصوتك عن فيلم أو قناة", "Ask by voice for a movie or channel"), "home-tiles", "assistant", modifier = Modifier.fillMaxWidth()) { AssistMgr.open() } }
                 }
             }
         }

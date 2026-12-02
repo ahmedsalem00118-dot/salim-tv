@@ -360,6 +360,13 @@ fun Glyph(name: String, color: Color, size: androidx.compose.ui.unit.Dp, modifie
                 drawPath(p, color, style = st)
                 drawLine(color, androidx.compose.ui.geometry.Offset(f(5f), f(20f)), androidx.compose.ui.geometry.Offset(f(19f), f(20f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
             }
+            "mic" -> {
+                drawRoundRect(color, androidx.compose.ui.geometry.Offset(f(9f), f(3f)), androidx.compose.ui.geometry.Size(f(6f), f(11f)), androidx.compose.ui.geometry.CornerRadius(f(3f), f(3f)), style = st)
+                val p = androidx.compose.ui.graphics.Path().apply { moveTo(f(5.5f), f(11f)); cubicTo(f(5.5f), f(16.5f), f(18.5f), f(16.5f), f(18.5f), f(11f)) }
+                drawPath(p, color, style = st)
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(12f), f(17f)), androidx.compose.ui.geometry.Offset(f(12f), f(21f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(8.5f), f(21f)), androidx.compose.ui.geometry.Offset(f(15.5f), f(21f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
             else -> drawCircle(color, f(5f), androidx.compose.ui.geometry.Offset(f(12f), f(12f)), style = st)
         }
     }
