@@ -95,5 +95,30 @@ shot tv16-locked-OK-shows-unlock
 adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 1.5
 state tvI-unlocked-controls
 shot tv17-unlocked
+# --- update flow (2.24) ---
+for i in 1 2 3 4; do dumpui && grep -q 'متابعة المشاهدة' /tmp/uix.xml && break; adb shell input keyevent KEYCODE_BACK; sleep 2; done
+adb shell am start -n com.salimtv.app/.MainActivity; sleep 8
+for i in 1 2 3; do dumpui && grep -q 'متابعة المشاهدة' /tmp/uix.xml && break; adb shell input keyevent KEYCODE_BACK; sleep 2; done
+curl -s "http://127.0.0.1:8080/__updatemode?v=2.24"; echo
+tap_text "تحديث" && sleep 5
+shot tv18-update-none
+dumpui && grep -q 'التطبيق محدث' /tmp/uix.xml && echo "STATE-update-none: visible" || echo "STATE-update-none: hidden"
+tap_text "تمام"; sleep 1.5
+curl -s "http://127.0.0.1:8080/__updatemode?v=9.99"; echo
+tap_text "تحديث" && sleep 5
+shot tv19-update-available
+dumpui && grep -q 'فيه تحديث جديد' /tmp/uix.xml && echo "STATE-update-available: visible" || echo "STATE-update-available: hidden"
+tap_text "تحميل" && sleep 3
+shot tv20-update-perm-or-progress
+dumpui && grep -q 'محتاج إذن' /tmp/uix.xml && echo "STATE-update-needperm: visible" || echo "STATE-update-needperm: hidden"
+adb shell appops set com.salimtv.app REQUEST_INSTALL_PACKAGES allow || true
+tap_text "إلغاء"; sleep 1.5
+tap_text "تحديث" && sleep 4
+tap_text "تحميل" && sleep 4
+shot tv21-update-downloading
+sleep 6
+shot tv22-update-after-download
+adb shell input keyevent KEYCODE_BACK; sleep 1
+adb shell input keyevent KEYCODE_BACK; sleep 1
 adb logcat -d -t 3000 > shots-out/logcat.txt || true
 grep -E "FATAL EXCEPTION" shots-out/logcat.txt | head -5 || true

@@ -354,6 +354,12 @@ fun Glyph(name: String, color: Color, size: androidx.compose.ui.unit.Dp) {
                 drawLine(color, androidx.compose.ui.geometry.Offset(f(10f), f(7f)), androidx.compose.ui.geometry.Offset(f(10f), f(4.5f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                 drawLine(color, androidx.compose.ui.geometry.Offset(f(14f), f(7f)), androidx.compose.ui.geometry.Offset(f(14f), f(4.5f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
             }
+            "download" -> {
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(12f), f(4f)), androidx.compose.ui.geometry.Offset(f(12f), f(15f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                val p = androidx.compose.ui.graphics.Path().apply { moveTo(f(7f), f(11f)); lineTo(f(12f), f(16f)); lineTo(f(17f), f(11f)) }
+                drawPath(p, color, style = st)
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(5f), f(20f)), androidx.compose.ui.geometry.Offset(f(19f), f(20f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
             else -> drawCircle(color, f(5f), androidx.compose.ui.geometry.Offset(f(12f), f(12f)), style = st)
         }
     }

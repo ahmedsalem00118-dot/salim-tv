@@ -68,8 +68,36 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    UPDATE_VERSION = ["2.24"]  # /__updatemode?v=X changes what /update.json serves
+
     def do_GET(self):
         u = urlparse(self.path)
+        if u.path == "/__updatemode":
+            q = parse_qs(u.query)
+            H.UPDATE_VERSION[0] = q.get("v", ["2.24"])[0]
+            self.send_response(200); self.end_headers(); self.wfile.write(b"ok")
+            return
+        if u.path == "/update.json":
+            v = H.UPDATE_VERSION[0]
+            return self._json({
+                "tag_name": "test", "name": "Salim TV Test (%s test)" % v,
+                "body": "version: %s" % v,
+                "assets": [{"name": "SalimTV-test.apk", "size": 8388608,
+                            "browser_download_url": "http://10.0.2.2:8080/__update.apk"}]})
+        if u.path == "/__update.apk":
+            # 8 MB throttled so the progress dialog is visible in CI shots
+            self.send_response(200)
+            self.send_header("Content-Type", "application/vnd.android.package-archive")
+            self.send_header("Content-Length", str(8 * 1024 * 1024))
+            self.end_headers()
+            import time
+            chunk = b"SALIMTVFAKEAPK" * 8192  # ~112 KB
+            sent = 0
+            while sent < 8 * 1024 * 1024:
+                try: self.wfile.write(chunk)
+                except BrokenPipeError: break
+                sent += len(chunk); time.sleep(0.05)
+            return
         if u.path.endswith("player_api.php"):
             q = parse_qs(u.query)
             act = q.get("action", [""])[0]

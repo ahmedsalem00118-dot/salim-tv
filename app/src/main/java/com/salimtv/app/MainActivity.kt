@@ -122,6 +122,7 @@ fun SalimApp() {
                             if (App.api == null) LoginScreen() else Root()
                             App.arrange?.let { ArrangeOverlay(it) }
                             if (App.showAccounts) AccountsOverlay()
+                            UpdateOverlay()
                             if (App.lockScreen) LockedCategoriesOverlay()
                             App.pinFlow?.let { PinOverlay(it) }
                         }

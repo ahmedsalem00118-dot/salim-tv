@@ -148,8 +148,17 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
                                     "home-tiles", "series", autoFocus = i == 0, modifier = m, count = cnt(cSer, tr("مسلسل", "series"))) { onTab(Tab.Series) }
                             }
                     }
-                    if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { sections.forEachIndexed { i, t -> tile(i, t, Modifier.weight(1f)) } }
-                    else sections.forEachIndexed { i, t -> tile(i, t, Modifier.fillMaxWidth()) }
+                    val updScope = rememberCoroutineScope()
+                    val updCtx = androidx.compose.ui.platform.LocalContext.current
+                    LaunchedEffect(Unit) { UpdateMgr.autoCheck(updScope) }
+                    @Composable fun updTile(m: Modifier) {
+                        val waiting = UpdateMgr.phase == UpdateMgr.Phase.AVAILABLE && UpdateMgr.info != null
+                        MenuTile("download", tr("تحديث", "Update"),
+                            if (waiting) tr("فيه إصدار جديد جاهز", "A new version is ready") else tr("دور على آخر إصدار للتطبيق", "Check for the latest version"),
+                            "home-tiles", "update", modifier = m, count = if (waiting) tr("جديد ", "NEW ") + UpdateMgr.info!!.version else "") { UpdateMgr.check(updScope) }
+                    }
+                    if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { sections.forEachIndexed { i, t -> tile(i, t, Modifier.weight(1f)) }; updTile(Modifier.weight(1f)) }
+                    else { sections.forEachIndexed { i, t -> tile(i, t, Modifier.fillMaxWidth()) }; updTile(Modifier.fillMaxWidth()) }
                 }
             }
         }
