@@ -237,7 +237,7 @@ fun MenuTile(glyph: String, title: String, sub: String, screen: String, key: Str
             Box(Modifier.size(if (ph) 30.dp else 42.dp).background(Chip, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
                 Glyph(glyph, Gold, if (ph) 16.dp else 21.dp)
             }
-            if (count.isNotEmpty()) Text(count, color = Gold, fontSize = 11.sp, fontFamily = Mono, fontWeight = FontWeight.Bold,
+            if (count.isNotEmpty()) Text(count, color = Gold, fontSize = 11.sp, fontFamily = Mono, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
                 modifier = Modifier.background(Chip, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp))
         }
         MarqueeText(title, ph, Color.White, if (ph) 17.sp else 24.sp, FontWeight.ExtraBold)

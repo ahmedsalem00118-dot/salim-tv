@@ -97,8 +97,9 @@ state tvI-unlocked-controls
 shot tv17-unlocked
 # --- update flow (2.24) ---
 for i in 1 2 3 4; do dumpui && grep -q 'متابعة المشاهدة' /tmp/uix.xml && break; adb shell input keyevent KEYCODE_BACK; sleep 2; done
-adb shell am start -n com.salimtv.app/.MainActivity; sleep 8
-for i in 1 2 3; do dumpui && grep -q 'متابعة المشاهدة' /tmp/uix.xml && break; adb shell input keyevent KEYCODE_BACK; sleep 2; done
+adb shell am force-stop com.salimtv.app; sleep 2
+adb shell am start -n com.salimtv.app/.MainActivity; sleep 14
+for i in 1 2 3 4 5 6; do dumpui && grep -q 'متابعة المشاهدة' /tmp/uix.xml && break; sleep 3; done
 curl -s "http://127.0.0.1:8080/__updatemode?v=2.24"; echo
 tap_text "تحديث" && sleep 5
 shot tv18-update-none
