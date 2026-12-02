@@ -95,6 +95,8 @@ class Store(ctx: Context) {
 }
 
 object App {
+    /** 2.30: the movie list the user opened a film from, so the movie player can offer previous/next film */
+    var navList: List<Item> = emptyList()
     val accounts = mutableStateListOf<Account>()
     var activeId by mutableStateOf("")
     var showAccounts by mutableStateOf(false)

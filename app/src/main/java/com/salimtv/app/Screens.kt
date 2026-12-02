@@ -314,9 +314,24 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                     }
                     if (selected == "__cont") {
                         if (contList.isEmpty()) Center { Text(tr("لا شيء للمتابعة", "Nothing to continue"), color = Color.White) }
-                        else PosterGrid(contList.map { Item("resume", it.req.key, it.req.title, it.req.icon) }, "cont-$kind", kind + "-__cont", focusFirstSignal = gridFocusReq, onEdgeEscape = escapeToSidebar) { it ->
-                            contList.firstOrNull { r -> r.req.key == it.id }?.let { r -> onPlay(listOf(r.req.copy(startMs = r.pos)), 0) }
-                        }
+                        else { val contScope = rememberCoroutineScope(); PosterGrid(contList.map { Item("resume", it.req.key, it.req.title, it.req.icon) }, "cont-$kind", kind + "-__cont", focusFirstSignal = gridFocusReq, onEdgeEscape = escapeToSidebar) { it ->
+                            contList.firstOrNull { r -> r.req.key == it.id }?.let { r ->
+                                val one = listOf(r.req.copy(startMs = r.pos))
+                                if (!r.req.key.startsWith("ep:")) onPlay(one, 0)
+                                else contScope.launch {
+                                    // 2.30: find the whole series so previous/next episode buttons work from Continue watching
+                                    val q = withContext(Dispatchers.IO) { runCatching {
+                                        val nm = r.req.title.replace(Regex(" S\\d+E\\d+$"), "")
+                                        val ser = api.items("series", null).firstOrNull { x -> x.name == nm } ?: return@runCatching null
+                                        val flat = api.seriesInfo(ser.id).seasons.toSortedMap().flatMap { e -> e.value }
+                                        val at = flat.indexOfFirst { e -> "ep:${e.id}" == r.req.key }
+                                        if (at < 0 || flat.size < 2) null
+                                        else Pair(flat.mapIndexed { i, x -> if (i == at) r.req.copy(startMs = r.pos) else PlayReq(api.episodeUrl(x.id, x.ext), "$nm S${x.season}E${x.num}", "ep:${x.id}", false, ser.icon, startMs = App.resumePos("ep:${x.id}")) }, at)
+                                    }.getOrNull() }
+                                    if (q != null) onPlay(q.first, q.second) else onPlay(one, 0)
+                                }
+                            }
+                        } }
                         return@Box
                     }
                     Loaded(kind + selected + api.user, { api.items(kind, selected) }) { list ->
@@ -392,7 +407,7 @@ fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, focusFir
             }
         )
     ) {
-        gridItems(uniq, key = { it.id }) { it -> PosterCard(it, "grid-$kind", width = 400, extFr = if (uniq.firstOrNull()?.id == it.id) firstFr else null) { onOpen(it) } }
+        gridItems(uniq, key = { it.id }) { it -> PosterCard(it, "grid-$kind", width = 400, extFr = if (uniq.firstOrNull()?.id == it.id) firstFr else null) { if (kind == "vod") App.navList = uniq; onOpen(it) } }
     }
 }
 
@@ -566,7 +581,15 @@ fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) ->
                     if (info.plot.isNotBlank()) Text(info.plot, color = Color.White, fontSize = 15.sp)
                     Btn(tr("تشغيل", "Play"), scr, "play", autoFocus = true) {
                         val ext = info.ext.ifBlank { item.ext.ifBlank { "mp4" } }
-                        onPlay(listOf(PlayReq(api.movieUrl(item.id, ext), item.name, "vod:${item.id}", false, item.icon, startMs = App.resumePos("vod:${item.id}"))), 0)
+                        val me = PlayReq(api.movieUrl(item.id, ext), item.name, "vod:${item.id}", false, item.icon, startMs = App.resumePos("vod:${item.id}"))
+                        val nl = App.navList
+                        val at = nl.indexOfFirst { it.id == item.id }
+                        if (at < 0 || nl.size < 2) onPlay(listOf(me), 0)
+                        else {
+                            val lo = (at - 200).coerceAtLeast(0); val hi = (at + 200).coerceAtMost(nl.lastIndex)
+                            val q = (lo..hi).map { i -> if (i == at) me else nl[i].let { m -> PlayReq(api.movieUrl(m.id, m.ext.ifBlank { "mp4" }), m.name, "vod:${m.id}", false, m.icon, startMs = App.resumePos("vod:${m.id}")) } }
+                            onPlay(q, at - lo)
+                        }
                     }
                 }
             }

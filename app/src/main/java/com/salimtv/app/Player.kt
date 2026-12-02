@@ -190,7 +190,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                     if (reqS.value.live) startReconnect()
                     else {
                         App.saveProgress(reqS.value, 0, 0)
-                        if (idxS.value < queue.lastIndex) idx = idxS.value + 1 else onClose()
+                        if (idxS.value < queue.lastIndex && reqS.value.key.startsWith("ep:")) idx = idxS.value + 1 else onClose()
                     }
                 }
             }
