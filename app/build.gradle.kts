@@ -12,12 +12,12 @@ android {
         applicationId = "com.salimtv.app"
         minSdk = 24
         targetSdk = if (play) 35 else 34
-        versionCode = 35
-        versionName = "2.25"
+        versionCode = 36
+        versionName = "2.26"
         // Test build (-PtestBuild): separate app next to the published one, label always says "test"
         if (project.hasProperty("testBuild")) {
             applicationId = "com.salimtv.app.test"
-            versionName = "2.25 test"
+            versionName = "2.26 test"
         }
         manifestPlaceholders["appLabel"] = if (project.hasProperty("testBuild")) "Salim TV Test" else "Salim TV"
         buildConfigField("String", "AI_URL", "\"${(project.findProperty("aiUrl") as String?) ?: ""}\"")

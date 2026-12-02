@@ -430,7 +430,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                 }
             }
             if (locked && lockHint > 0) Box(Modifier.align(Alignment.CenterStart).padding(16.dp).size(56.dp).tvClick("player", "unlock", shape = RoundedCornerShape(50), extFr = unlockFr) { locked = false; lockHint = 0 }
-                .background(Color(0xCC1E1814), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("🔓", fontSize = 24.sp) }
+                .background(Color(0xCC1E1814), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { PIcon("unlock", 26.dp) }
             if (resumeAsk) Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
                 Column(Modifier.background(Color(0xFF3A2C26), RoundedCornerShape(18.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(tr("كنت واقف عند ", "You stopped at ") + fmtTime(req.startMs), color = Color.White, fontSize = 16.sp)
@@ -515,14 +515,14 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                 }
             }
             if (controls && !locked && !resumeAsk && !App.inPip) Row(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 56.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                if (!req.live || player.isCurrentMediaItemSeekable) GlassOrb(52.dp, "back10c", { if (req.live) { player.seekTo((player.currentPosition - 10000).coerceAtLeast(0)); touch++ } else seekBy(-10000) }) { Text("⏪ 10", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                if (!req.live || player.isCurrentMediaItemSeekable) GlassOrb(52.dp, "back10c", { if (req.live) { player.seekTo((player.currentPosition - 10000).coerceAtLeast(0)); touch++ } else seekBy(-10000) }) { Row(verticalAlignment = Alignment.CenterVertically) { PIcon("rew", 16.dp); Text(" 10", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) } }
                 Box(Modifier.focusRequester(playFocus)) {
-                    GlassOrb(72.dp, "ppc", { toggle() }) { Text(if (playing) "⏸" else "▶", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold) }
+                    GlassOrb(72.dp, "ppc", { toggle() }) { PIcon(if (playing) "pause" else "play", 30.dp) }
                 }
-                if (!req.live) GlassOrb(52.dp, "fwd10c", { seekBy(10000) }) { Text("10 ⏩", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+                if (!req.live) GlassOrb(52.dp, "fwd10c", { seekBy(10000) }) { Row(verticalAlignment = Alignment.CenterVertically) { Text("10 ", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold); PIcon("fwd", 16.dp) } }
             }
             if (controls && !locked && !App.inPip) Box(Modifier.align(Alignment.TopStart).padding(start = 64.dp, top = 12.dp)) {
-                GlassOrb(40.dp, "lock", { locked = true; controls = false; lockHint = 1 }) { Text("🔒", fontSize = 16.sp) }
+                GlassOrb(40.dp, "lock", { locked = true; controls = false; lockHint = 1 }) { PIcon("lock", 18.dp) }
             }
                         if (controls && !locked && !App.inPip) Box(Modifier.align(Alignment.TopStart).padding(12.dp).size(40.dp).tvClick("player", "close", shape = RoundedCornerShape(50)) { onClose() }
                 .background(Color(0x99000000), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("✕", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
@@ -619,3 +619,35 @@ fun Modifier.p3d(key: String, shape: androidx.compose.ui.graphics.Shape, extFr: 
 }
 
 object BarFocus { @Volatile var n = 0 }
+
+
+/** Cappuccino-tan drawn icons (emoji glyphs render in fixed orange/yellow and cannot be tinted). */
+@Composable
+fun PIcon(kind: String, size: androidx.compose.ui.unit.Dp, tint: Color = Color(0xFFE2B98A)) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val w = this.size.width; val h = this.size.height
+        fun tri(x0: Float, x1: Float, flip: Boolean) {
+            val p = androidx.compose.ui.graphics.Path()
+            if (!flip) { p.moveTo(x0, h * 0.15f); p.lineTo(x1, h * 0.5f); p.lineTo(x0, h * 0.85f) }
+            else { p.moveTo(x1, h * 0.15f); p.lineTo(x0, h * 0.5f); p.lineTo(x1, h * 0.85f) }
+            p.close(); drawPath(p, tint)
+        }
+        when (kind) {
+            "play" -> tri(w * 0.2f, w * 0.85f, false)
+            "pause" -> {
+                val r = androidx.compose.ui.geometry.CornerRadius(w * 0.05f)
+                drawRoundRect(tint, androidx.compose.ui.geometry.Offset(w * 0.22f, h * 0.15f), androidx.compose.ui.geometry.Size(w * 0.22f, h * 0.7f), r)
+                drawRoundRect(tint, androidx.compose.ui.geometry.Offset(w * 0.56f, h * 0.15f), androidx.compose.ui.geometry.Size(w * 0.22f, h * 0.7f), r)
+            }
+            "fwd" -> { tri(w * 0.02f, w * 0.52f, false); tri(w * 0.48f, w * 0.98f, false) }
+            "rew" -> { tri(w * 0.02f, w * 0.52f, true); tri(w * 0.48f, w * 0.98f, true) }
+            "lock", "unlock" -> {
+                val sw = w * 0.11f
+                val open = kind == "unlock"
+                val arc = androidx.compose.ui.geometry.Rect(w * 0.27f, h * 0.05f, w * 0.73f, h * 0.7f)
+                drawArc(tint, 180f, if (open) 150f else 180f, false, arc.topLeft, arc.size, style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                drawRoundRect(tint, androidx.compose.ui.geometry.Offset(w * 0.15f, h * 0.45f), androidx.compose.ui.geometry.Size(w * 0.7f, h * 0.5f), androidx.compose.ui.geometry.CornerRadius(w * 0.1f))
+            }
+        }
+    }
+}
