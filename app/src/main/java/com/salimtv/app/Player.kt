@@ -129,6 +129,24 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             .build()
     }
 
+    // Volume boost (like the web app): x1 / x1.5 / x2 / x3 via LoudnessEnhancer on the
+    // player audio session. Gain in millibels: 20*log10(mult)*100, capped at 1000.
+    val boostMults = listOf(1f, 1.5f, 2f, 3f)
+    val boostLabels = listOf("1x", "1.5x", "2x", "3x")
+    var boostIdx by remember { mutableStateOf(0) }
+    val booster = remember { arrayOf<android.media.audiofx.LoudnessEnhancer?>(null) }
+    fun applyBoost(mult: Float) {
+        runCatching {
+            val sid = player.audioSessionId
+            if (sid == 0 || sid == androidx.media3.common.C.AUDIO_SESSION_ID_UNSET) return@runCatching
+            var le = booster[0]
+            if (le == null) { le = android.media.audiofx.LoudnessEnhancer(sid); booster[0] = le }
+            if (mult <= 1f) { le.setTargetGain(0); le.enabled = false }
+            else { le.setTargetGain((20.0 * kotlin.math.log10(mult.toDouble()) * 100).toInt().coerceIn(0, 1000)); le.enabled = true }
+        }
+    }
+    DisposableEffect(Unit) { onDispose { runCatching { booster[0]?.release() }; booster[0] = null } }
+
     // Live auto-reconnect: when a live stream ends or fails by itself, restart the same
     // channel automatically, up to 3 tries, with a reconnecting message. Live only:
     // movies, series and episode advance are untouched.
@@ -468,6 +486,11 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                         PFitBtn(sc, barFirstFr) { App.setResize((App.resize.value + 1) % 3); msg = when (App.resize.value) { 1 -> tr("ملء", "Fill"); 2 -> tr("تكبير", "Zoom"); else -> tr("ضبط الصورة", "Fit") }; touch++ }
                         PBtn(tr("صوت", "Audio"), "audio", sc) {
                             msg = cycleAudio(player)?.let { tr("الصوت: ", "Audio: ") + it } ?: tr("لا يوجد صوت آخر", "No other audio")
+                        }
+                        PBtn(tr("صوت ", "Vol ") + boostLabels[boostIdx], "boost", sc) {
+                            boostIdx = (boostIdx + 1) % boostMults.size
+                            applyBoost(boostMults[boostIdx])
+                            msg = tr("رفع الصوت: ", "Volume boost: ") + boostLabels[boostIdx]; touch++
                         }
                         PCcBtn(sc) {
                             val r = cycleSubs(player)

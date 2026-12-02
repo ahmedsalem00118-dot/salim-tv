@@ -40,4 +40,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete test --cleanup-tag -y || true
-          gh release create test SalimTV-test.apk --prerelease --title "Salim TV Test (2.24 test)" --notes "version: 2.24 - Test build 2.24 test, installs as a separate app (Salim TV Test). Not the published release. Adds the home-screen Update tile: manual check, ask-before-download, system installer."
+          gh release create test SalimTV-test.apk --prerelease --title "Salim TV Test (2.25 test)" --notes "version: 2.25 - Test build 2.25 test, installs as a separate app (Salim TV Test). Not the published release. Adds player volume boost x1/x1.5/x2/x3 (like the web app)."

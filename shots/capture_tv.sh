@@ -59,6 +59,10 @@ shot tv07-bar-focus-moved-right
 adb shell input keyevent KEYCODE_DPAD_UP; sleep 1
 state tvD-after-UP-back
 shot tv08-back-to-orbs
+# volume boost button (2.25): tap x1 -> x1.5 and verify the label flips
+tap_text "صوت 1x" && sleep 1.5
+shot tv08b-boost-x15
+dumpui && grep -q 'صوت 1.5x' /tmp/uix.xml && echo "STATE-boost-x15: visible" || echo "STATE-boost-x15: hidden"
 adb shell screencap -p /sdcard/t4.png; sleep 4; adb shell screencap -p /sdcard/t5.png
 adb shell md5sum /sdcard/t4.png /sdcard/t5.png | awk '{print "PLAYING-CHECK " $1}'
 adb shell input keyevent KEYCODE_BACK; sleep 1.5
