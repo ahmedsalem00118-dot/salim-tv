@@ -51,10 +51,10 @@ fun RadioTab(onOpen: (Item) -> Unit) {
         SearchBox(q, { q = it }, tr("ابحث في الراديو", "Search radio"))
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(cats, key = { it }) { c ->
-                Chip(radioCatName(c), c == cat, "radio-cat", c, accent = Color(0xFFC0392B)) { cat = c }
+                Chip(radioCatName(c), c == cat, "radio-cat", c) { cat = c }
             }
             item {
-                Chip(tr("↕ ترتيب التصنيفات", "↕ Reorder categories"), false, "radio-cat", "arrangebtn", accent = Color(0xFF5B6478)) {
+                Chip(tr("↕ ترتيب التصنيفات", "↕ Reorder categories"), false, "radio-cat", "arrangebtn") {
                     App.arrange = ArrangeReq("cats:radio", tr("ترتيب التصنيفات", "Reorder categories"), baseCats.map { it to radioCatName(it) })
                 }
             }
@@ -71,7 +71,7 @@ fun RadioTab(onOpen: (Item) -> Unit) {
                         Modifier.weight(1f).tvClick("radio-list", st.id) { onOpen(item) }.background(CardBg).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Box(Modifier.size(40.dp).background(Color(0xFF5A1A14), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Text("📻", fontSize = 20.sp) }
+                        Box(Modifier.size(40.dp).background(Chip, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) { Glyph("radio", Gold, 20.dp) }
                         Text(item.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     Box(

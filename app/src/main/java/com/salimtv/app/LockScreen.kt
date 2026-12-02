@@ -108,7 +108,7 @@ private fun CatLine(c: CatRow, on: Boolean, screen: String, onClick: () -> Unit)
         Modifier.fillMaxWidth().tvClick(screen, c.kind + c.id, onClick = onClick).background(ChipBg).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text(if (on) "🔒" else "🔓", fontSize = 18.sp)
+        Glyph(if (on) "lock" else "unlock", Color.White, 18.dp)
         Text(c.name, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }

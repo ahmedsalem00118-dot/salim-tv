@@ -1,7 +1,7 @@
 name: shots-tv
 on:
   push:
-    branches: [tv-batch, glass]
+    branches: [tv-batch, glass, design]
 jobs:
   shots:
     runs-on: ubuntu-latest

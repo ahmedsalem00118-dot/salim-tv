@@ -385,7 +385,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             if (sleepDlg) {
                 var txt by remember { mutableStateOf(if (sleepMin > 0) sleepMin.toString() else "") }
                 androidx.compose.ui.window.Dialog(onDismissRequest = { sleepDlg = false }) {
-                    Column(Modifier.background(Color(0xFF1C0F45), RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.background(Color(0xFF1E1814), RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(tr("مؤقت النوم (بالدقائق)", "Sleep timer (minutes)"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(15, 30, 60, 90).forEach { m ->
@@ -397,7 +397,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
                             textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 20.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(Gold),
-                            modifier = Modifier.width(140.dp).background(Color(0xFF141C40), RoundedCornerShape(10.dp)).padding(10.dp),
+                            modifier = Modifier.width(140.dp).background(Chip, RoundedCornerShape(10.dp)).padding(10.dp),
                             decorationBox = { inner -> Box(contentAlignment = Alignment.Center) { if (txt.isEmpty()) Text(tr("اكتب الدقائق", "Type minutes"), color = Color.Gray, fontSize = 14.sp); inner() } }
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -412,9 +412,9 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                 }
             }
             if (locked && lockHint > 0) Box(Modifier.align(Alignment.CenterStart).padding(16.dp).size(56.dp).tvClick("player", "unlock", shape = RoundedCornerShape(50), extFr = unlockFr) { locked = false; lockHint = 0 }
-                .background(Color(0xCC4A2D96), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("🔓", fontSize = 24.sp) }
+                .background(Color(0xCC1E1814), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("🔓", fontSize = 24.sp) }
             if (resumeAsk) Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
-                Column(Modifier.background(Color(0xFF1C0F45), RoundedCornerShape(18.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.background(Color(0xFF1E1814), RoundedCornerShape(18.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(tr("كنت واقف عند ", "You stopped at ") + fmtTime(req.startMs), color = Color.White, fontSize = 16.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PBtn(tr("تابع المشاهدة", "Resume"), "resume", 1f, extFr = resumeFr) { resumeAsk = false; player.seekTo(req.startMs); player.play() }

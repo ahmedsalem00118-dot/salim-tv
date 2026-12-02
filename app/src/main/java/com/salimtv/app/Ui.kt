@@ -37,13 +37,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-val Gold = Color(0xFF2F6BFF) // accent blue (BroadcastPro look)
-val Orange = Color(0xFFFF9D1C) // selection / focus highlight (BroadcastPro look)
+val Gold = Color(0xFFFF8A2B) // the single accent: warm orange, same family as the glass focus ring
+val Orange = Color(0xFFFF9D1C) // selection / focus highlight
 val OrangeText = Color(0xFF1A1200) // dark text on the orange pill
-val Bg = Color(0xFF0B1230)
-val CardBg = Color(0xFF0F1738)
-val ChipBg = Color(0xFF0A0F26)
-val Outline = Color(0xFF1B2550)
+val Bg = Color(0xFF14100D)
+val CardBg = Color(0xFF1E1814)
+val ChipBg = Color(0xFF100C0A)
+val Outline = Color(0xFF2C241E)
+val Chip = Color(0xFF282019) // quiet icon chip on cards
 val GlassTop = Color(0xFF2A211C)
 val GlassBot = Color(0xFF0F0B09)
 val GlassStroke = Color(0x40FFFFFF)
@@ -165,13 +166,13 @@ fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress:
                     modifier = Modifier.fillMaxSize().padding(if (isLive) 14.dp else 0.dp))
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(44.dp).background(Color(0xFF141C40), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
-                        Text(when (item.kind) { "live" -> "📺"; "series" -> "🗂"; "radio" -> "📻"; else -> "🎬" }, fontSize = 20.sp)
+                    Box(Modifier.size(44.dp).background(Chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                        Glyph(when (item.kind) { "live" -> "live"; "series" -> "series"; "radio" -> "radio"; else -> "movies" }, Gold, 20.dp)
                     }
                 }
             }
             if (rating != null) {
-                Text("★ " + (if (rating > 10) 10 else Math.round(rating)).toString() + "/10", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                Text("★ " + (if (rating > 10) 10 else Math.round(rating)).toString() + "/10", color = NeonOrange, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(Gold, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
@@ -221,26 +222,26 @@ fun fmtTime(ms: Long): String {
 }
 
 @Composable
-fun MenuTile(emoji: String, title: String, sub: String, accent: Color, dark: Color, screen: String, key: String, autoFocus: Boolean = false, modifier: Modifier = Modifier, count: String = "", onClick: () -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+fun MenuTile(glyph: String, title: String, sub: String, screen: String, key: String, autoFocus: Boolean = false, modifier: Modifier = Modifier, count: String = "", onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
     val ph = isPhone(androidx.compose.ui.platform.LocalContext.current)
     Column(
         modifier
             .tvClick(screen, key, autoFocus, shape, onClick = onClick)
-            .background(Brush.linearGradient(listOf(dark, accent)))
-            .border(1.5.dp, accent.copy(alpha = 0.9f), shape)
+            .background(glassFill(), shape)
+            .border(1.dp, GlassStroke, shape)
             .padding(if (ph) 9.dp else 16.dp),
         verticalArrangement = Arrangement.spacedBy(if (ph) 4.dp else 8.dp)
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Box(Modifier.size(if (ph) 30.dp else 44.dp).background(Color(0x33FFFFFF), RoundedCornerShape(12.dp)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                Text(emoji, fontSize = if (ph) 16.sp else 22.sp)
+            Box(Modifier.size(if (ph) 30.dp else 42.dp).background(Chip, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+                Glyph(glyph, Gold, if (ph) 16.dp else 21.dp)
             }
             if (count.isNotEmpty()) Text(count, color = Gold, fontSize = 11.sp, fontFamily = Mono, fontWeight = FontWeight.Bold,
-                modifier = Modifier.background(Color(0x99000000), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp))
+                modifier = Modifier.background(Chip, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp))
         }
-        MarqueeText(title, ph, Color.White, if (ph) 17.sp else 26.sp, FontWeight.ExtraBold)
-        MarqueeText(sub, ph, Color(0xCCFFFFFF), if (ph) 10.sp else 12.sp)
+        MarqueeText(title, ph, Color.White, if (ph) 17.sp else 24.sp, FontWeight.ExtraBold)
+        MarqueeText(sub, ph, Color(0xFF9C938B), if (ph) 10.sp else 12.sp)
     }
 }
 
@@ -248,28 +249,112 @@ val NeonBlue = Color(0xFF2D9CFF)
 val NeonRed = Color(0xFFFF3B5C)
 val NeonGreen = Color(0xFF39FF88)
 
-/** "Salim TV" in glowing neon blue, red and green letters. */
+/** "Salim TV" brand lockup: white wordmark, orange TV. One accent, no glow. */
 @Composable
 fun NeonLogo(size: androidx.compose.ui.unit.TextUnit = 22.sp, modifier: Modifier = Modifier) {
-    val cols = listOf(NeonBlue, NeonRed, NeonGreen)
     androidx.compose.runtime.CompositionLocalProvider(
         androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
     ) {
-        Row(modifier) {
-            var k = 0
-            "Salim TV".forEach { ch ->
-                if (ch == ' ') Spacer(Modifier.width((size.value * 0.35f).dp))
-                else {
-                    val c = cols[k % 3]; k++
-                    Text(
-                        ch.toString(),
-                        style = androidx.compose.ui.text.TextStyle(
-                            color = c, fontSize = size, fontWeight = FontWeight.ExtraBold,
-                            shadow = androidx.compose.ui.graphics.Shadow(c, androidx.compose.ui.geometry.Offset.Zero, 22f)
-                        )
-                    )
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            Text("Salim", color = Color.White, fontSize = size, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
+            Spacer(Modifier.width((size.value * 0.3f).dp))
+            Text("TV", color = Gold, fontSize = size, fontWeight = FontWeight.ExtraBold, letterSpacing = 0.5.sp)
+        }
+    }
+}
+
+/** Small vector glyphs drawn in one colour, replacing emoji. Crisp at TV distance and consistent across screens. */
+@Composable
+fun Glyph(name: String, color: Color, size: androidx.compose.ui.unit.Dp) {
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val s = size.toPx() / 24f
+        fun f(v: Float) = v * s
+        val st = androidx.compose.ui.graphics.drawscope.Stroke(width = f(2f), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        val tl = androidx.compose.ui.geometry.Offset.Zero
+        when (name) {
+            "home" -> {
+                val p = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(f(4f), f(12f)); lineTo(f(12f), f(4.5f)); lineTo(f(20f), f(12f))
+                    moveTo(f(6f), f(10.5f)); lineTo(f(6f), f(20f)); lineTo(f(18f), f(20f)); lineTo(f(18f), f(10.5f))
+                }
+                drawPath(p, color, style = st)
+            }
+            "live" -> {
+                drawRoundRect(color, androidx.compose.ui.geometry.Offset(f(3f), f(7f)), androidx.compose.ui.geometry.Size(f(18f), f(13f)), androidx.compose.ui.geometry.CornerRadius(f(2.5f), f(2.5f)), style = st)
+                val p = androidx.compose.ui.graphics.Path().apply { moveTo(f(10.5f), f(10.5f)); lineTo(f(15.5f), f(13.5f)); lineTo(f(10.5f), f(16.5f)); close() }
+                drawPath(p, color)
+            }
+            "movies" -> {
+                drawRoundRect(color, androidx.compose.ui.geometry.Offset(f(3f), f(8f)), androidx.compose.ui.geometry.Size(f(18f), f(13f)), androidx.compose.ui.geometry.CornerRadius(f(2f), f(2f)), style = st)
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(3f), f(12f)), androidx.compose.ui.geometry.Offset(f(21f), f(12f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                for (x in listOf(6f, 12f, 18f)) drawLine(color, androidx.compose.ui.geometry.Offset(f(x - 1.5f), f(4f)), androidx.compose.ui.geometry.Offset(f(x), f(8f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            "series" -> {
+                drawRoundRect(color, androidx.compose.ui.geometry.Offset(f(4f), f(4f)), androidx.compose.ui.geometry.Size(f(13f), f(9f)), androidx.compose.ui.geometry.CornerRadius(f(2f), f(2f)), style = st)
+                drawRoundRect(color, androidx.compose.ui.geometry.Offset(f(7f), f(11f)), androidx.compose.ui.geometry.Size(f(13f), f(9f)), androidx.compose.ui.geometry.CornerRadius(f(2f), f(2f)), style = st)
+            }
+            "radio" -> {
+                drawCircle(color, f(4.5f), androidx.compose.ui.geometry.Offset(f(12f), f(15f)), style = st)
+                drawArc(color, 200f, 140f, false, androidx.compose.ui.geometry.Offset(f(4.5f), f(4.5f)), androidx.compose.ui.geometry.Size(f(15f), f(15f)), style = st)
+                drawArc(color, 200f, 140f, false, androidx.compose.ui.geometry.Offset(f(1.8f), f(1.8f)), androidx.compose.ui.geometry.Size(f(20.4f), f(20.4f)), style = st)
+            }
+            "settings" -> {
+                drawCircle(color, f(3.2f), androidx.compose.ui.geometry.Offset(f(12f), f(12f)), style = st)
+                for (i in 0 until 8) {
+                    val a = Math.toRadians(i * 45.0)
+                    drawLine(color,
+                        androidx.compose.ui.geometry.Offset(f(12f) + (f(6f) * Math.cos(a)).toFloat(), f(12f) + (f(6f) * Math.sin(a)).toFloat()),
+                        androidx.compose.ui.geometry.Offset(f(12f) + (f(8.5f) * Math.cos(a)).toFloat(), f(12f) + (f(8.5f) * Math.sin(a)).toFloat()),
+                        strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                 }
             }
+            "search" -> {
+                drawCircle(color, f(5.5f), androidx.compose.ui.geometry.Offset(f(10.5f), f(10.5f)), style = st)
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(14.8f), f(14.8f)), androidx.compose.ui.geometry.Offset(f(20f), f(20f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            "lock", "unlock" -> {
+                drawRoundRect(color, androidx.compose.ui.geometry.Offset(f(6f), f(11f)), androidx.compose.ui.geometry.Size(f(12f), f(9f)), androidx.compose.ui.geometry.CornerRadius(f(2f), f(2f)), style = st)
+                if (name == "lock") drawArc(color, 180f, 180f, false, androidx.compose.ui.geometry.Offset(f(8f), f(4.5f)), androidx.compose.ui.geometry.Size(f(8f), f(8f)), style = st)
+                else drawArc(color, 150f, 210f, false, androidx.compose.ui.geometry.Offset(f(9.5f), f(4.5f)), androidx.compose.ui.geometry.Size(f(8f), f(8f)), style = st)
+            }
+            "play" -> {
+                val p = androidx.compose.ui.graphics.Path().apply { moveTo(f(9f), f(6f)); lineTo(f(18f), f(12f)); lineTo(f(9f), f(18f)); close() }
+                drawPath(p, color)
+            }
+            "next" -> {
+                val p = androidx.compose.ui.graphics.Path().apply { moveTo(f(6f), f(6f)); lineTo(f(14f), f(12f)); lineTo(f(6f), f(18f)); close() }
+                drawPath(p, color)
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(17f), f(6f)), androidx.compose.ui.geometry.Offset(f(17f), f(18f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            "prev" -> {
+                val p = androidx.compose.ui.graphics.Path().apply { moveTo(f(18f), f(6f)); lineTo(f(10f), f(12f)); lineTo(f(18f), f(18f)); close() }
+                drawPath(p, color)
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(7f), f(6f)), androidx.compose.ui.geometry.Offset(f(7f), f(18f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            "prayer" -> {
+                drawArc(color, 180f, 180f, false, androidx.compose.ui.geometry.Offset(f(5f), f(8f)), androidx.compose.ui.geometry.Size(f(14f), f(10f)), style = st)
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(4f), f(18f)), androidx.compose.ui.geometry.Offset(f(20f), f(18f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(12f), f(4f)), androidx.compose.ui.geometry.Offset(f(12f), f(8f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            "plus" -> {
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(12f), f(5f)), androidx.compose.ui.geometry.Offset(f(12f), f(19f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(5f), f(12f)), androidx.compose.ui.geometry.Offset(f(19f), f(12f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            "menu" -> {
+                for (y in listOf(6f, 12f, 18f)) drawLine(color, androidx.compose.ui.geometry.Offset(f(4f), f(y)), androidx.compose.ui.geometry.Offset(f(20f), f(y)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            "close" -> {
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(6f), f(6f)), androidx.compose.ui.geometry.Offset(f(18f), f(18f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(18f), f(6f)), androidx.compose.ui.geometry.Offset(f(6f), f(18f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            "trash" -> {
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(5f), f(7f)), androidx.compose.ui.geometry.Offset(f(19f), f(7f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                val p = androidx.compose.ui.graphics.Path().apply { moveTo(f(7f), f(7f)); lineTo(f(8f), f(20f)); lineTo(f(16f), f(20f)); lineTo(f(17f), f(7f)) }
+                drawPath(p, color, style = st)
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(10f), f(7f)), androidx.compose.ui.geometry.Offset(f(10f), f(4.5f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(color, androidx.compose.ui.geometry.Offset(f(14f), f(7f)), androidx.compose.ui.geometry.Offset(f(14f), f(4.5f)), strokeWidth = st.width, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            else -> drawCircle(color, f(5f), androidx.compose.ui.geometry.Offset(f(12f), f(12f)), style = st)
         }
     }
 }
@@ -314,7 +399,7 @@ fun restOrientation(ctx: android.content.Context): Int =
 @Composable
 fun RotateIconBtn(act: android.app.Activity?, modifier: Modifier = Modifier) {
     Box(modifier.size(38.dp).tvClick("home-top", "rotate", shape = RoundedCornerShape(50)) { act?.let { toggleRotate(it) } }
-        .background(Brush.verticalGradient(listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0))), RoundedCornerShape(50)),
+        .background(Chip, RoundedCornerShape(50)).border(1.dp, Outline, RoundedCornerShape(50)),
         contentAlignment = Alignment.Center) { Text("⟳", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
 }
 
@@ -340,11 +425,11 @@ private fun PhonePosterCard(item: Item, screen: String, autoFocus: Boolean, prog
                     modifier = Modifier.fillMaxSize().padding(if (isLive) 10.dp else 0.dp))
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(when (item.kind) { "live" -> "📺"; "series" -> "🗂"; "radio" -> "📻"; else -> "🎬" }, fontSize = (18 * sc).sp)
+                    Glyph(when (item.kind) { "live" -> "live"; "series" -> "series"; "radio" -> "radio"; else -> "movies" }, Color.White.copy(alpha = 0.8f), (18 * sc).dp))
                 }
             }
             if (rating != null) {
-                Text("★ " + String.format(java.util.Locale.US, "%.1f", rating.coerceAtMost(10.0)), color = Gold, fontSize = (9 * sc).sp, fontWeight = FontWeight.Bold,
+                Text("★ " + String.format(java.util.Locale.US, "%.1f", rating.coerceAtMost(10.0)), color = NeonOrange, fontSize = (9 * sc).sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp).background(Color(0xBB000000), RoundedCornerShape(5.dp)).padding(horizontal = 4.dp, vertical = 1.dp))
             }
             if (progress > 0f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(progress.coerceIn(0f, 1f)).height(3.dp).background(Gold))

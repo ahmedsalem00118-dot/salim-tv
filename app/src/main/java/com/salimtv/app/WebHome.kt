@@ -170,23 +170,21 @@ object Prayer {
     }
 }
 
-val WebLogoBorder = Brush.linearGradient(listOf(Color(0xFF8B5CF6), Color(0xFF2F6BFF)))
-
 @Composable
 fun WebLogo() {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(
-            Modifier.size(40.dp).background(Color(0xFF10132B), RoundedCornerShape(12.dp)).border(2.dp, WebLogoBorder, RoundedCornerShape(12.dp)),
+            Modifier.size(40.dp).background(Chip, RoundedCornerShape(12.dp)).border(1.dp, GlassStroke, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
-        ) { Text("▶", color = Color(0xFF2F6BFF), fontSize = 16.sp, fontWeight = FontWeight.Black) }
+        ) { Glyph("play", Gold, 16.dp) }
         Column {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
                 Row {
-                    Text("SALIM", color = Color(0xFF2F6BFF), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                    Text(" TV", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("SALIM", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(" TV", color = Gold, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
-            Text("SMART TV EDITION", color = Color(0xFF8B92A5), fontSize = 9.sp, letterSpacing = 1.sp)
+            Text("SMART TV EDITION", color = Color(0xFF9C938B), fontSize = 9.sp, letterSpacing = 1.sp)
         }
     }
 }
@@ -194,7 +192,7 @@ fun WebLogo() {
 @Composable
 private fun Pill(content: @Composable RowScope.() -> Unit) {
     Row(
-        Modifier.background(Color(0xFF0B1226), RoundedCornerShape(50)).border(1.dp, Color(0x332F6BFF), RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 7.dp),
+        Modifier.background(ChipBg, RoundedCornerShape(50)).border(1.dp, Outline, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), content = content
     )
 }
@@ -215,11 +213,11 @@ fun WebHeader(onSearch: () -> Unit) {
             Text(fmt("EEEE، d MMMM", now), color = Color.Gray, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         RotateIconBtn(activityOf(LocalContext.current))
-        Text("🔍", fontSize = 18.sp, modifier = Modifier.tvClick("home-top", "search", shape = RoundedCornerShape(50)) { onSearch() }.padding(8.dp))
+        Box(Modifier.tvClick("home-top", "search", shape = RoundedCornerShape(50)) { onSearch() }.padding(8.dp)) { Glyph("search", Color.White, 18.dp) }
         if (App.pinSet) {
-            Text(if (App.unlocked) "🔓" else "🔒", fontSize = 18.sp, modifier = Modifier.tvClick("home-top", "lock", shape = RoundedCornerShape(50)) {
+            Box(Modifier.tvClick("home-top", "lock", shape = RoundedCornerShape(50)) {
                 if (App.unlocked) App.lockNow() else App.pinFlow = PinFlow.Unlock
-            }.padding(8.dp))
+            }.padding(8.dp)) { Glyph(if (App.unlocked) "unlock" else "lock", Color.White, 18.dp) }
         }
     }
 }
@@ -241,7 +239,7 @@ fun PrayerCard(modifier: Modifier = Modifier) {
         modifier.background(CardBg, shape).border(1.dp, Outline, shape).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(Modifier.size(44.dp).background(Color(0x332F6BFF), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Text("🕌", fontSize = 22.sp) }
+        Box(Modifier.size(44.dp).background(Chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Glyph("prayer", Gold, 22.dp) }
         Column(Modifier.weight(1f)) {
             Text(tr("الصلاة القادمة", "Next prayer"), color = Color.Gray, fontSize = 11.sp)
             Text(next?.let { Prayer.nameOf(it.key) } ?: "…", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
@@ -269,18 +267,18 @@ fun RadioMiniCard(onPlay: (Item) -> Unit, onOpenRadio: () -> Unit, modifier: Mod
         modifier.background(CardBg, shape).border(1.dp, Outline, shape).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(Modifier.size(44.dp).background(Color(0x33FF3B5C), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Text("📻", fontSize = 20.sp) }
+        Box(Modifier.size(44.dp).background(Chip, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Glyph("radio", Gold, 20.dp) }
         Column(Modifier.weight(1f).tvClick("home-radio", "open", shape = RoundedCornerShape(10.dp)) { onOpenRadio() }) {
             Text(tr("الراديو", "Radio"), color = Color.Gray, fontSize = 10.sp)
             Text(if (App.lang.value == "ar") st.ar else st.en, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(tr("اضغط لعرض كل الإذاعات", "Tap to see all stations"), color = Color.Gray, fontSize = 10.sp)
         }
-        Text("⏮", color = Color.White, fontSize = 18.sp, modifier = Modifier.tvClick("home-radio", "prev", shape = RoundedCornerShape(50)) { idx = (idx - 1 + list.size) % list.size }.padding(8.dp))
+        Box(Modifier.tvClick("home-radio", "prev", shape = RoundedCornerShape(50)) { idx = (idx - 1 + list.size) % list.size }.padding(8.dp)) { Glyph("prev", Color.White, 18.dp) }
         Box(Modifier.size(44.dp).tvClick("home-radio", "play", shape = RoundedCornerShape(50)) { onPlay(st.toItem()) }
-            .background(Brush.linearGradient(listOf(Color(0xFFFF7A18), Color(0xFFFF3B5C))), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-            Text("▶", color = Color.White, fontSize = 18.sp)
+            .background(Brush.horizontalGradient(listOf(Color(0xFFFFB347), Color(0xFFE07A00))), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+            Glyph("play", Color.White, 18.dp)
         }
-        Text("⏭", color = Color.White, fontSize = 18.sp, modifier = Modifier.tvClick("home-radio", "next", shape = RoundedCornerShape(50)) { idx = (idx + 1) % list.size }.padding(8.dp))
+        Box(Modifier.tvClick("home-radio", "next", shape = RoundedCornerShape(50)) { idx = (idx + 1) % list.size }.padding(8.dp)) { Glyph("next", Color.White, 18.dp) }
     }
 }
 
@@ -322,7 +320,7 @@ fun WebBottomBar(tabs: List<Tab>, current: Tab, onTab: (Tab) -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp)) {
         tabs.forEach { t ->
             val sel = t == current
-            val icon = when (t) { Tab.Home -> "🏠"; Tab.Live -> "📺"; Tab.Movies -> "🎬"; Tab.Series -> "🗂"; Tab.Radio -> "📻"; Tab.Search -> "🔍"; Tab.Settings -> "⚙️" }
+            val icon = when (t) { Tab.Home -> "home"; Tab.Live -> "live"; Tab.Movies -> "movies"; Tab.Series -> "series"; Tab.Radio -> "radio"; Tab.Search -> "search"; Tab.Settings -> "settings" }
             Column(
                 Modifier.weight(1f).padding(horizontal = 2.dp)
                     .onGloballyPositioned { c -> slots[t] = (c.positionInRoot().x + c.size.width / 2f) to c.size.width.toFloat() }
@@ -330,7 +328,8 @@ fun WebBottomBar(tabs: List<Tab>, current: Tab, onTab: (Tab) -> Unit) {
                     .padding(vertical = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(icon, fontSize = 18.sp)
+                Glyph(icon, if (sel) Color.White else Color(0xFF9AA0B4), 18.dp)
+                Spacer(Modifier.height(2.dp))
                 Text(tr(t.ar, t.en), color = if (sel) Color.White else Color(0xFF9AA0B4), fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }

@@ -138,14 +138,14 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
                         .filter { !App.secHidden(when (it) { Tab.Live -> "live"; Tab.Movies -> "vod"; Tab.Series -> "series"; else -> "radio" }) }
                     @Composable fun tile(i: Int, t: Tab, m: Modifier) {
                         when (t) {
-                                Tab.Live -> MenuTile("📺", tr("مباشر", "Live TV"), tr("قنوات البث المباشر · Live Broadcasts", "Live Broadcasts · البث المباشر"),
-                                    Color(0xFF1D6FE0), Color(0xFF0B2A66), "home-tiles", "live", autoFocus = i == 0, modifier = m, count = cnt(cLive, tr("قناة", "ch"))) { onTab(Tab.Live) }
-                                Tab.Movies -> MenuTile("🎬", tr("أفلام", "Movies"), tr("مكتبة الأفلام والسينما · VOD Cinema", "VOD Cinema · الأفلام"),
-                                    Color(0xFFD98E0B), Color(0xFF5A3A05), "home-tiles", "vod", autoFocus = i == 0, modifier = m, count = cnt(cVod, tr("فيلم", "movies"))) { onTab(Tab.Movies) }
-                                Tab.Radio -> MenuTile("📻", tr("راديو", "Radio & Quran"), tr("إذاعات القرآن والراديو المباشر · Live Radio", "Live Radio · إذاعات القرآن والراديو"),
-                                    Color(0xFFC0392B), Color(0xFF5A1A14), "home-tiles", "radio", autoFocus = i == 0, modifier = m, count = "$nRadio Stations") { onTab(Tab.Radio) }
-                                else -> MenuTile("🗂", tr("مسلسلات", "Series"), tr("المسلسلات والحلقات · TV Shows", "TV Shows · المسلسلات"),
-                                    Color(0xFF8B3FE0), Color(0xFF3B1A70), "home-tiles", "series", autoFocus = i == 0, modifier = m, count = cnt(cSer, tr("مسلسل", "series"))) { onTab(Tab.Series) }
+                                Tab.Live -> MenuTile("live", tr("مباشر", "Live TV"), tr("قنوات البث المباشر · Live Broadcasts", "Live Broadcasts · البث المباشر"),
+                                    "home-tiles", "live", autoFocus = i == 0, modifier = m, count = cnt(cLive, tr("قناة", "ch"))) { onTab(Tab.Live) }
+                                Tab.Movies -> MenuTile("movies", tr("أفلام", "Movies"), tr("مكتبة الأفلام والسينما · VOD Cinema", "VOD Cinema · الأفلام"),
+                                    "home-tiles", "vod", autoFocus = i == 0, modifier = m, count = cnt(cVod, tr("فيلم", "movies"))) { onTab(Tab.Movies) }
+                                Tab.Radio -> MenuTile("radio", tr("راديو", "Radio & Quran"), tr("إذاعات القرآن والراديو المباشر · Live Radio", "Live Radio · إذاعات القرآن والراديو"),
+                                    "home-tiles", "radio", autoFocus = i == 0, modifier = m, count = "$nRadio Stations") { onTab(Tab.Radio) }
+                                else -> MenuTile("series", tr("مسلسلات", "Series"), tr("المسلسلات والحلقات · TV Shows", "TV Shows · المسلسلات"),
+                                    "home-tiles", "series", autoFocus = i == 0, modifier = m, count = cnt(cSer, tr("مسلسل", "series"))) { onTab(Tab.Series) }
                             }
                     }
                     if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { sections.forEachIndexed { i, t -> tile(i, t, Modifier.weight(1f)) } }
@@ -158,8 +158,8 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(Modifier.weight(1f)) { SubscriptionCard() }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.tvClick("home-add", "add", shape = RoundedCornerShape(50)) { App.showAccounts = true }.padding(8.dp)) {
-                    Box(Modifier.size(48.dp).background(Color(0xFF141C40), RoundedCornerShape(50)).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
-                        Text("+", color = Color.White, fontSize = 24.sp)
+                    Box(Modifier.size(48.dp).background(Chip, RoundedCornerShape(50)).border(1.dp, GlassStroke, RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                        Glyph("plus", Color.White, 22.dp)
                     }
                     Text(tr("حسابات", "ADD"), color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
@@ -265,31 +265,31 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
             Row(Modifier.fillMaxWidth().height(56.dp).background(ChipBg).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 // 2.14: section-category search + reorder live here, opposite the lens
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (phoneUi && portraitUi) Text("☰", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                    if (phoneUi && portraitUi) Glyph("menu", Color.White, 18.dp,
                         modifier = Modifier.tvClick("cat-top-$kind", "cats", shape = RoundedCornerShape(10.dp)) { showCats = !showCats }
-                            .background(Brush.verticalGradient(listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0))), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFFFFB347), Color(0xFFE07A00))), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
                     androidx.compose.foundation.text.BasicTextField(
                         catQ, { catQ = it }, singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(Gold),
-                        modifier = Modifier.width(if (phoneUi) 110.dp else 150.dp).background(Color(0xFF141C40), RoundedCornerShape(10.dp)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
+                        modifier = Modifier.width(if (phoneUi) 110.dp else 150.dp).background(Chip, RoundedCornerShape(10.dp)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
                         decorationBox = { inner -> Box { if (catQ.isEmpty()) Text("🔍 " + tr("بحث في الأقسام", "Search categories"), color = Color.Gray, fontSize = 12.sp); inner() } }
                     )
-                    Text("↕", color = Color.White, fontSize = 16.sp, modifier = Modifier.tvClick("cat-top-$kind", "arrangebtn", shape = RoundedCornerShape(10.dp)) {
+                    Glyph("settings", Color.White, 15.dp, modifier = Modifier.tvClick("cat-top-$kind", "arrangebtn", shape = RoundedCornerShape(10.dp)) {
                         App.arrange = ArrangeReq("cats:$kind", tr("ترتيب التصنيفات", "Reorder categories"), defaultCats.map { it.id to it.name })
-                    }.background(Color(0xFF141C40)).padding(horizontal = 10.dp, vertical = 8.dp))
+                    }.background(Chip).padding(horizontal = 10.dp, vertical = 8.dp))
                     if (!App.hiding && !isSpecial) {
                         val hck = "cat:$kind:$selected"
                         val hlk = App.isLocked(hck)
-                        Text(if (hlk) "🔓" else "🙈", fontSize = 16.sp, modifier = Modifier.tvClick("cat-top-$kind", "lockbtn", shape = RoundedCornerShape(10.dp)) { App.tryToggleLock(hck) }
-                            .background(Color(0xFF141C40), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 7.dp))
+                        Glyph(if (hlk) "unlock" else "lock", Color.White, 15.dp, modifier = Modifier.tvClick("cat-top-$kind", "lockbtn", shape = RoundedCornerShape(10.dp)) { App.tryToggleLock(hck) }
+                            .background(Chip, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 7.dp))
                     }
                 }
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                     Text(selName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (selCount != null) Text(" ($selCount)", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(if (showSearch) "✕" else "🔍", fontSize = 18.sp, color = Color.White,
+                Glyph("search", Color.White, 17.dp,
                     modifier = Modifier.tvClick("cat-top-$kind", "search", shape = RoundedCornerShape(50)) { showSearch = !showSearch; if (!showSearch) q = "" }.padding(10.dp))
             }
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
@@ -312,7 +312,7 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                     Spacer(Modifier.height(6.dp))
                     val shownCats = visible.filter { catQ.isBlank() || it.name.contains(catQ, true) }
                     LazyColumn(Modifier.weight(1f), state = ScrollMem.list("side-$kind")) {
-                        item { SideRow("★ " + tr("المفضلة", "Favorites"), favList.size.toString(), selected == "__fav", "cat-$kind", "__fav", extFr = if (selected == "__fav") selRowFr else null) { catSel[kind] = "__fav"; gridFocusReq++ } }
+                        item { SideRow("☆ " + tr("المفضلة", "Favorites"), favList.size.toString(), selected == "__fav", "cat-$kind", "__fav", extFr = if (selected == "__fav") selRowFr else null) { catSel[kind] = "__fav"; gridFocusReq++ } }
                         if (kind != "live") item { SideRow("▶ " + tr("متابعة المشاهدة", "Continue watching"), contList.size.toString(), selected == "__cont", "cat-$kind", "__cont", extFr = if (selected == "__cont") selRowFr else null) { catSel[kind] = "__cont"; gridFocusReq++ } }
                         items(shownCats, key = { it.id }) { c ->
                             val lk = App.isLocked("cat:$kind:${c.id}")
@@ -354,7 +354,7 @@ fun SideRow(label: String, count: String, selected: Boolean, screen: String, key
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = if (ph) 2.dp else 1.dp).clip(RoundedCornerShape(10.dp))
             .tvClick(screen, key, shape = RoundedCornerShape(10.dp), onFocusChange = { foc = it }, extFr = extFr, onClick = onClick)
-            .background(if (ph) Brush.verticalGradient(if (selected) listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0)) else listOf(Color(0xFF2A3350), Color(0xFF1A2036))) else (if (selected) Brush.verticalGradient(listOf(Color(0x66FF9D1C), Color(0x33FF9D1C))) else glassFill()))
+            .background(if (ph) Brush.verticalGradient(if (selected) listOf(Color(0xFFFFB347), Color(0xFFE07A00)) else listOf(Color(0xFF2E2620), Color(0xFF1A1512))) else (if (selected) Brush.verticalGradient(listOf(Color(0x66FF9D1C), Color(0x33FF9D1C))) else glassFill()))
             .padding(horizontal = if (ph) 8.dp else 12.dp, vertical = if (ph) 7.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -454,7 +454,7 @@ fun LiveList(list: List<Item>, onOpen: (Item) -> Unit) {
                     Box(
                         Modifier.tvClick("live-list", "fav" + ch.id, shape = RoundedCornerShape(16.dp)) { App.toggleFav(ch) }
                             .background(CardBg).padding(horizontal = 14.dp, vertical = 10.dp)
-                    ) { Text(if (fav) "★" else "☆", color = Gold, fontSize = 22.sp) }
+                    ) { Text(if (fav) "★" else "☆", color = NeonOrange, fontSize = 22.sp) }
                 }
             }
         }
@@ -648,7 +648,7 @@ fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) ->
                                     }
                                     onPlay(reqs, gi.coerceAtLeast(0))
                                 }
-                                .background(Brush.verticalGradient(if (isCur && prog > 0) listOf(Color(0xFF9B6DFF), Color(0xFF6D3FE0)) else listOf(Color(0xFF222B44), Color(0xFF171D29))), shape)
+                                .background(Brush.verticalGradient(if (isCur && prog > 0) listOf(Color(0xFFFFB347), Color(0xFFE07A00)) else listOf(Color(0xFF2E2620), Color(0xFF1A1512))), shape)
                                 .padding(horizontal = 6.dp, vertical = 8.dp)
                         ) {
                             val label = tr("حلقة ", "Episode ") + e.num + (if (e.title.isNotBlank() && e.title.trim() != (tr("حلقة ", "Episode ") + e.num).trim()) " - " + e.title.trim() else "")

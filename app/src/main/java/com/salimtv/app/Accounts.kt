@@ -64,7 +64,7 @@ fun AccountsOverlay() {
                     Text(tr("إدارة الحسابات", "Accounts"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text(tr("أضف أكتر من حساب Xtream وبدّل بينهم", "Add more than one Xtream account and switch between them"), color = Color.Gray, fontSize = 12.sp)
                 }
-                Text("✕", color = Color.White, fontSize = 20.sp, modifier = Modifier.tvClick("accounts", "close", shape = RoundedCornerShape(12.dp)) { App.showAccounts = false }.padding(10.dp))
+                Glyph("close", Color.White, 16.dp, modifier = Modifier.tvClick("accounts", "close", shape = RoundedCornerShape(12.dp)) { App.showAccounts = false }.padding(10.dp))
             }
             App.accounts.toList().forEach { a ->
                 val on = a.id == App.activeId
@@ -82,7 +82,7 @@ fun AccountsOverlay() {
                         Text(hostOf(a.server), color = Color.Gray, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (on) Text(tr("نشط", "Active"), color = Gold, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 8.dp))
-                    Text("🗑", fontSize = 18.sp, modifier = Modifier.tvClick("accounts", "del" + a.id, shape = RoundedCornerShape(12.dp)) {
+                    Glyph("trash", Color.White, 16.dp, modifier = Modifier.tvClick("accounts", "del" + a.id, shape = RoundedCornerShape(12.dp)) {
                         App.removeAccount(a.id); if (App.accounts.isEmpty()) App.showAccounts = false
                     }.padding(12.dp))
                 }
