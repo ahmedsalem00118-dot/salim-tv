@@ -536,10 +536,12 @@ fun GlassOrb(size: androidx.compose.ui.unit.Dp, key: String, onClick: () -> Unit
     Box(
         Modifier.size(size)
             .tvClick("player", key, shape = RoundedCornerShape(50), onClick = onClick)
-            .background(Brush.verticalGradient(listOf(Color(0xD74E3C32), Color(0xD72B211C))), RoundedCornerShape(50))
-            .border(1.5.dp, Color(0xE6CDA783), RoundedCornerShape(50)),
+            .background(Brush.verticalGradient(listOf(Color(0x8C5A463A), Color(0x7A2B211C))), RoundedCornerShape(50))
+            .border(1.5.dp, Brush.verticalGradient(listOf(Color(0xE6FFE9D2), Color(0x66CDA783))), RoundedCornerShape(50)),
         contentAlignment = Alignment.Center
     ) {
+        // soft glass sheen on the upper half (translucency + highlight; no hard gloss blob)
+        Box(Modifier.fillMaxSize().padding(3.dp).background(Brush.verticalGradient(listOf(Color(0x40FFF3E6), Color(0x00FFF3E6)), endY = size.value * 2.2f), RoundedCornerShape(50)))
         content()
     }
 }
