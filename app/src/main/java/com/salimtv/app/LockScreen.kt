@@ -80,7 +80,7 @@ fun LockedCategoriesOverlay() {
                 }
                 if (none) Text(tr("مفيش تصنيفات جديدة اتعرفت كأنها للكبار.", "No new adult categories were detected."), color = Color.Gray, fontSize = 13.sp)
                 when {
-                    r == null -> Text(tr("جاري التحميل...", "Loading..."), color = Color.White)
+                    r == null -> androidx.compose.material3.CircularProgressIndicator(color = Color.White)
                     list == null -> Text(tr("تعذر تحميل التصنيفات", "Could not load categories"), color = Color(0xFFDF9A94))
                     else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(list.size, key = { list[it].kind + ":" + list[it].id }) { i ->

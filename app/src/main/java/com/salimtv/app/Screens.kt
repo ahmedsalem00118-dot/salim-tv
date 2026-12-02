@@ -357,8 +357,8 @@ fun SideRow(label: String, count: String, selected: Boolean, screen: String, key
             .padding(horizontal = if (ph) 8.dp else 12.dp, vertical = if (ph) 7.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        MarqueeText(label, foc || ph, color = Color.White, fontSize = if (ph) (12 * sc).sp else 17.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
-        if (count.isNotEmpty()) Text(count, color = Color(0xFFD8CFC6), fontSize = if (ph) (9 * sc).sp else 12.sp, fontFamily = Mono, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+        MarqueeText(label, foc || ph, color = Color.White, fontSize = if (ph) (11 * sc).sp else 15.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
+        if (count.isNotEmpty()) Text(count, color = Color(0xFFD8CFC6), fontSize = if (ph) (8.5f * sc).sp else 11.sp, fontFamily = Mono, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
@@ -599,7 +599,7 @@ fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) ->
             }
             var season by remember { mutableStateOf<Int?>(null) }
             val d = det
-            if (d == null) Center { Text(tr("جاري التحميل...", "Loading..."), color = Color.White) }
+            if (d == null) Center { androidx.compose.material3.CircularProgressIndicator(color = Gold) }
             else {
                 val cur = season ?: d.seasons.keys.firstOrNull() ?: 1
                 val flat = d.seasons.toSortedMap().flatMap { it.value }
@@ -837,7 +837,7 @@ fun SectionResults(kind: String, q: String, selectedCat: String, onOpen: (Item) 
     Column(Modifier.fillMaxSize()) {
         if (loading) Text(tr("جاري تحديث القائمة... ", "Updating list... ") + progress, color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp))
         Box(Modifier.weight(1f)) {
-            if (index == null) Center { Text(tr("جاري التجهيز...", "Preparing..."), color = Color.White) }
+            if (index == null) Center { androidx.compose.material3.CircularProgressIndicator(color = Gold) }
             else if (found.isEmpty()) Center { Text(tr("لا توجد نتائج", "No results") + " (" + tr("تم البحث في ", "searched ") + list.size + tr(" عنصر", " items") + ")", color = Color.White) }
             else Column(Modifier.fillMaxSize()) {
                 if (found.size > limit) Btn(tr("عرض المزيد (${found.size - limit})", "Show more (${found.size - limit})"), "sr-$kind", "more") { limit += 100 }

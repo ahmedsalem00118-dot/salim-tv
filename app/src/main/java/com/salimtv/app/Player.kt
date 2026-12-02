@@ -274,6 +274,15 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
         else if (controls) runCatching { playFocus.requestFocus() } else runCatching { rootFocus.requestFocus() }
     }
 
+    fun startDownload() {
+                            try {
+                                val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
+                                val ext = req.url.substringAfterLast('.', "mp4").substringBefore('?').ifBlank { "mp4" }
+                                val fn = req.title.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifBlank { "video" } + "." + ext
+                                dm.enqueue(android.app.DownloadManager.Request(android.net.Uri.parse(req.url)).setTitle(req.title).setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, fn))
+                                msg = tr("بدأ التحميل", "Download started"); touch++
+                            } catch (e: Exception) { msg = tr("تعذر التحميل", "Download failed") }
+    }
     fun seekBy(ms: Long) {
         if (req.live) return
         val t = (player.currentPosition + ms).coerceAtLeast(0)
@@ -380,7 +389,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                 }
             })
             if (buffering && error == null) {
-                Text(tr("جاري التحميل...", "Loading..."), color = Color.White, modifier = Modifier.align(Alignment.Center))
+                androidx.compose.material3.CircularProgressIndicator(color = Color(0xFFE2B98A), strokeWidth = 3.dp, modifier = Modifier.align(Alignment.Center).size(44.dp))
             }
             error?.let { err ->
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -503,7 +512,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                         if (req.live && player.isCurrentMediaItemSeekable && player.isCurrentMediaItemDynamic && player.currentLiveOffset > 15000) PBtn("LIVE ●", "golive", sc) { player.seekToDefaultPosition(); touch++ }
                         if (queue.size > 1 && idx < queue.lastIndex) PBtn(if (isEp) tr("الحلقة التالية ⏭", "Next episode ⏭") else "⏭", "next", sc) { goNext() }
                         PFitBtn(sc, barFirstFr) { App.setResize((App.resize.value + 1) % 3); msg = when (App.resize.value) { 1 -> tr("ملء", "Fill"); 2 -> tr("تكبير", "Zoom"); else -> tr("ضبط الصورة", "Fit") }; touch++ }
-                        PBtn(tr("صوت", "Audio"), "audio", sc) {
+                        if (UiFlags.SHOW_AUDIO_TRACK_BTN) PBtn(tr("صوت", "Audio"), "audio", sc) {
                             msg = cycleAudio(player)?.let { tr("الصوت: ", "Audio: ") + it } ?: tr("لا يوجد صوت آخر", "No other audio")
                         }
                         PBtn(tr("صوت ", "Vol ") + boostLabels[boostIdx], "boost", sc) {
@@ -511,25 +520,16 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                             applyBoost(boostMults[boostIdx])
                             msg = tr("رفع الصوت: ", "Volume boost: ") + boostLabels[boostIdx]; touch++
                         }
-                        PCcBtn(sc) {
+                        if (UiFlags.SHOW_SUBTITLE_BTN) PCcBtn(sc) {
                             val r = cycleSubs(player)
                             msg = if (r != null) tr("الترجمة: ", "Subtitles: ") + r else tr("الترجمة: إيقاف", "Subtitles: off")
                         }
                         if (!req.live) PBtn(speeds[speedIdx].toString().removeSuffix(".0") + "x", "speed", sc) { speedIdx = (speedIdx + 1) % speeds.size; player.setPlaybackSpeed(speeds[speedIdx]); touch++ }
                         PBtn(if (sleepMin > 0) "⏲ $sleepMin" else "⏲", "sleep", sc, round = sleepMin == 0) { sleepDlg = true; touch++ }
-                        if (!req.live) PBtn("⬇", "download", sc, round = true) {
-                            try {
-                                val dm = ctx.getSystemService(Context.DOWNLOAD_SERVICE) as android.app.DownloadManager
-                                val ext = req.url.substringAfterLast('.', "mp4").substringBefore('?').ifBlank { "mp4" }
-                                val fn = req.title.replace(Regex("[^\\p{L}\\p{N} _-]"), "").trim().ifBlank { "video" } + "." + ext
-                                dm.enqueue(android.app.DownloadManager.Request(android.net.Uri.parse(req.url)).setTitle(req.title).setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, fn))
-                                msg = tr("بدأ التحميل", "Download started"); touch++
-                            } catch (e: Exception) { msg = tr("تعذر التحميل", "Download failed") }
-                        }
                         val favItem = remember(idx) { when { req.key.startsWith("live:") -> Item("live", req.key.removePrefix("live:"), req.title, req.icon); req.key.startsWith("vod:") -> Item("vod", req.key.removePrefix("vod:"), req.title, req.icon); else -> null } }
                         if (favItem != null) { val f = favTick >= 0 && App.isFav(favItem); PBtn(if (f) "★" else "☆", "fav", sc, round = true) { App.toggleFav(favItem); favTick++; touch++ } }
                         if (android.os.Build.VERSION.SDK_INT >= 26) PBtn("⧉", "pip", sc, round = true) { findAct(ctx)?.enterPip() }
-                        PBtn("⟳", "rotate", sc, round = true) { findAct(ctx)?.let { toggleRotate(it) } }
+                        if (UiFlags.SHOW_ROTATE_BTN) PBtn("⟳", "rotate", sc, round = true) { findAct(ctx)?.let { toggleRotate(it) } }
                     }
                 }
             }
@@ -543,7 +543,10 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                 if (!req.live) GlassOrb(52.dp, "fwd10c", { seekBy(10000) }) { Row(verticalAlignment = Alignment.CenterVertically) { Text("10 ", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold); PIcon("fwd", 16.dp) } }
             }
             if (controls && !locked && !App.inPip) Box(Modifier.align(Alignment.TopStart).padding(start = 64.dp, top = 12.dp)) {
-                GlassOrb(40.dp, "lock", { locked = true; controls = false; lockHint = 1 }) { PIcon("lock", 18.dp) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    GlassOrb(40.dp, "lock", { locked = true; controls = false; lockHint = 1 }) { PIcon("lock", 18.dp) }
+                    if (!req.live) GlassOrb(40.dp, "download", { startDownload() }) { Text("⬇", color = Color(0xFFFFF3E6), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                }
             }
                         if (controls && !locked && !App.inPip) Box(Modifier.align(Alignment.TopStart).padding(12.dp).size(40.dp).tvClick("player", "close", shape = RoundedCornerShape(50)) { onClose() }
                 .background(Color(0x99000000), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("✕", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold) }

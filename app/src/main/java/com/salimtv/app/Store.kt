@@ -94,6 +94,13 @@ class Store(ctx: Context) {
     } catch (e: Exception) { emptyList() }
 }
 
+/** 2.32: buttons the user asked to hide. The code stays; set a flag to true to bring a button back. */
+object UiFlags {
+    const val SHOW_SUBTITLE_BTN = false      // player: subtitles (CC) button
+    const val SHOW_AUDIO_TRACK_BTN = false   // player: audio-track button (the volume boost button stays)
+    const val SHOW_ROTATE_BTN = false        // player: screen-rotate button
+}
+
 object App {
     /** 2.30: the movie list the user opened a film from, so the movie player can offer previous/next film */
     var navList: List<Item> = emptyList()
@@ -218,14 +225,17 @@ object App {
         store = Store(ctx.applicationContext)
         lang.value = store.lang
         resize.value = store.resize
-        accounts.addAll(store.loadAccounts())
+        // 2.32: init() can run more than once in the same process (activity recreated) while this object keeps its lists,
+        // which doubled the accounts (and favourites/resume) every time. Reload from scratch and drop same-id duplicates.
+        accounts.clear(); favs.clear(); resume.clear()
+        run { val seen = HashSet<String>(); accounts.addAll(store.loadAccounts().filter { seen.add(it.id) }) }
         if (accounts.isEmpty() && store.server.isNotBlank() && store.user.isNotBlank()) {
             accounts.add(Account("a1", store.server, store.user, store.pass)); store.saveAccounts(accounts); store.activeId = "a1"
         }
         if (accounts.isNotEmpty() && accounts.none { it.id == store.activeId }) store.activeId = accounts.first().id
         activeId = store.activeId
-        favs.addAll(store.loadFavs())
-        resume.addAll(store.loadResume())
+        favs.addAll(store.loadFavs().distinctBy { it.kind + ":" + it.id })
+        resume.addAll(store.loadResume().distinctBy { it.req.key })
         watched.clear(); watched.addAll(store.loadWatched())
         locked.addAll(store.loadLocked())
         order.putAll(store.loadOrder())

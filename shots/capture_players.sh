@@ -62,28 +62,19 @@ play_shots() {
   adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot "$1-controls"
   adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1.5; shot "$1-bar"
 }
-# MOVIE: D-pad focus test of the seek bar
+# 2.32 checks
+shot a01-home
+tap_text "حسابات" && sleep 3
+shot a02-accounts
+adb shell input keyevent KEYCODE_BACK; sleep 2
 tap_text "أفلام" && sleep 10
+shot b01-movies-sidebar
 adb shell input tap 110 300; sleep 7
 tap_text "تشغيل" || { adb shell input keyevent KEYCODE_DPAD_DOWN; adb shell input keyevent KEYCODE_DPAD_CENTER; }
+sleep 2; shot c01-loading
 sleep 25
-adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot k1-controls
-adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1.5; shot k2-bottom-row
-adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot k3-up-from-bottom-row
-adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 0.5; adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 0.5; adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1.5; shot k4-right-x3
-adb shell input keyevent KEYCODE_DPAD_LEFT; sleep 1.5; shot k5-left-x1
-adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot k6-up-to-pause
-adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1.5; shot k7-down-from-pause
-adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot k8-up-again
-# SERIES: same check
-adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
-relaunch
-tap_text "مسلسلات" && sleep 10
-shot s-list
-adb shell input tap 110 300; sleep 7
-tap_text "حلقة 2" || adb shell input tap 960 700
-sleep 20
-adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5
+adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot c02-controls
 adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1.5
-adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot k9-series-up-from-bottom
-adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1.5; shot k10-series-right
+adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot c03-seekbar-focus
+adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1.5; shot c04-seek-right
+adb shell dumpsys window | grep -i mCurrentFocus | head -2
