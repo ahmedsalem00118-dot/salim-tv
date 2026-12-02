@@ -172,7 +172,7 @@ fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress:
                 }
             }
             if (rating != null) {
-                Text("★ " + (if (rating > 10) 10 else Math.round(rating)).toString() + "/10", color = NeonOrange, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                Text("★ " + (if (rating > 10) 10 else Math.round(rating)).toString() + "/10", color = Color(0xFF14100D), fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(Gold, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
@@ -265,8 +265,8 @@ fun NeonLogo(size: androidx.compose.ui.unit.TextUnit = 22.sp, modifier: Modifier
 
 /** Small vector glyphs drawn in one colour, replacing emoji. Crisp at TV distance and consistent across screens. */
 @Composable
-fun Glyph(name: String, color: Color, size: androidx.compose.ui.unit.Dp) {
-    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+fun Glyph(name: String, color: Color, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.size(size)) {
         val s = size.toPx() / 24f
         fun f(v: Float) = v * s
         val st = androidx.compose.ui.graphics.drawscope.Stroke(width = f(2f), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
@@ -431,11 +431,11 @@ private fun PhonePosterCard(item: Item, screen: String, autoFocus: Boolean, prog
                     modifier = Modifier.fillMaxSize().padding(if (isLive) 10.dp else 0.dp))
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Glyph(when (item.kind) { "live" -> "live"; "series" -> "series"; "radio" -> "radio"; else -> "movies" }, Color.White.copy(alpha = 0.8f), (18 * sc).dp))
+                    Glyph(when (item.kind) { "live" -> "live"; "series" -> "series"; "radio" -> "radio"; else -> "movies" }, Color.White.copy(alpha = 0.8f), (18 * sc).dp)
                 }
             }
             if (rating != null) {
-                Text("★ " + String.format(java.util.Locale.US, "%.1f", rating.coerceAtMost(10.0)), color = NeonOrange, fontSize = (9 * sc).sp, fontWeight = FontWeight.Bold,
+                Text("★ " + String.format(java.util.Locale.US, "%.1f", rating.coerceAtMost(10.0)), color = Gold, fontSize = (9 * sc).sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp).background(Color(0xBB000000), RoundedCornerShape(5.dp)).padding(horizontal = 4.dp, vertical = 1.dp))
             }
             if (progress > 0f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(progress.coerceIn(0f, 1f)).height(3.dp).background(Gold))

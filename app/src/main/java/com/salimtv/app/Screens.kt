@@ -463,7 +463,7 @@ fun LiveList(list: List<Item>, onOpen: (Item) -> Unit) {
                     Box(
                         Modifier.tvClick("live-list", "fav" + ch.id, shape = RoundedCornerShape(16.dp)) { App.toggleFav(ch) }
                             .background(CardBg).padding(horizontal = 14.dp, vertical = 10.dp)
-                    ) { Text(if (fav) "★" else "☆", color = NeonOrange, fontSize = 22.sp) }
+                    ) { Text(if (fav) "★" else "☆", color = Gold, fontSize = 22.sp) }
                 }
             }
         }
