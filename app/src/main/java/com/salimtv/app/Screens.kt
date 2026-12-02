@@ -686,6 +686,14 @@ fun SearchBox(q: String, onChange: (String) -> Unit, label: String) {
 }
 
 private val sectionCache = HashMap<String, List<Item>>()
+
+/** 2.29 "تحديث المحتوى": forget every cached list (memory + disk indexes) and reload all screens from the server. */
+fun refreshContent(ctx: android.content.Context) {
+    sectionCache.clear(); loadCache.clear()
+    runCatching { ctx.cacheDir.listFiles { f -> f.name.startsWith("idx_") }?.forEach { it.delete() } }
+    App.contentEpoch++
+    android.widget.Toast.makeText(ctx, tr("جاري تحديث المحتوى...", "Refreshing content..."), android.widget.Toast.LENGTH_SHORT).show()
+}
 private const val INDEX_TTL_MS = 24L * 3600 * 1000
 
 private fun indexFile(ctx: android.content.Context, ck: String) =

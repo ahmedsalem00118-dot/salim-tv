@@ -206,6 +206,12 @@ fun WebHeader(onSearch: () -> Unit) {
         WebLogo()
         Spacer(Modifier.weight(1f))
         run {
+            val rctx = LocalContext.current
+            Row(Modifier.tvClick("home-top", "refresh-content", shape = RoundedCornerShape(50)) { refreshContent(rctx) }
+                .background(ChipBg, RoundedCornerShape(50)).border(1.dp, Outline, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("تحديث المحتوى", "Refresh content"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
             val updScope = rememberCoroutineScope()
             val waiting = UpdateMgr.phase == UpdateMgr.Phase.AVAILABLE && UpdateMgr.info != null
             Row(Modifier.tvClick("home-top", "update", shape = RoundedCornerShape(50)) { UpdateMgr.check(updScope) }

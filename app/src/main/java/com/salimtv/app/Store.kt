@@ -123,6 +123,8 @@ object App {
         }
     }
     var inPip by mutableStateOf(false)
+    /** 2.29: bumped by "تحديث المحتوى" so every screen reloads its lists from the server. */
+    var contentEpoch by mutableStateOf(0)
     var playerActive = false
     var playerPlaying = false
     var pipPause: (() -> Unit)? = null

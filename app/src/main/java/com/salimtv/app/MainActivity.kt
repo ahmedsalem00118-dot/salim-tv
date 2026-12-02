@@ -119,7 +119,7 @@ fun SalimApp() {
                     if (LicenseMgr.blocking()) LicenseGate() else Column(Modifier.fillMaxSize()) {
                         if (LicenseMgr.bannerVisible()) TrialBanner()
                         Box(Modifier.weight(1f).fillMaxWidth()) {
-                            if (App.api == null) LoginScreen() else Root()
+                            if (App.api == null) LoginScreen() else key(App.contentEpoch) { Root() }
                             App.arrange?.let { ArrangeOverlay(it) }
                             if (App.showAccounts) AccountsOverlay()
                             UpdateOverlay()
