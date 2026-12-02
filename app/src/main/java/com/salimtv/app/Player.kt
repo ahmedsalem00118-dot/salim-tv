@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
@@ -536,12 +537,12 @@ fun GlassOrb(size: androidx.compose.ui.unit.Dp, key: String, onClick: () -> Unit
     Box(
         Modifier.size(size)
             .tvClick("player", key, shape = RoundedCornerShape(50), onClick = onClick)
-            .background(Brush.verticalGradient(listOf(Color(0x8C5A463A), Color(0x7A2B211C))), RoundedCornerShape(50))
-            .border(1.5.dp, Brush.verticalGradient(listOf(Color(0xE6FFE9D2), Color(0x66CDA783))), RoundedCornerShape(50)),
+            .background(Brush.verticalGradient(listOf(Color(0x2CD7B491), Color(0x1ED7B491))), RoundedCornerShape(50))
+            .border(1.5.dp, Brush.verticalGradient(listOf(Color(0xFAFFF0DE), Color(0x7DE6C3A0))), RoundedCornerShape(50)),
         contentAlignment = Alignment.Center
     ) {
-        // soft glass sheen on the upper half (translucency + highlight; no hard gloss blob)
-        Box(Modifier.fillMaxSize().padding(3.dp).background(Brush.verticalGradient(listOf(Color(0x40FFF3E6), Color(0x00FFF3E6)), endY = size.value * 2.2f), RoundedCornerShape(50)))
+        // glass sheen on the upper half: bright soft highlight fading out (no hard gloss blob)
+        Box(Modifier.fillMaxSize().padding(3.dp).background(Brush.verticalGradient(listOf(Color(0x96FFF6EC), Color(0x00FFF6EC)), endY = size.value * 2.5f), RoundedCornerShape(50)))
         content()
     }
 }
@@ -626,19 +627,22 @@ object BarFocus { @Volatile var n = 0 }
 @Composable
 fun PIcon(kind: String, size: androidx.compose.ui.unit.Dp, tint: Color = Color(0xFFFFF3E6)) {
     androidx.compose.foundation.Canvas(Modifier.size(size)) {
+      for (pass in 0..1) {
+        val col = if (pass == 0) Color(0x78000000) else tint
+        translate(0f, if (pass == 0) 1.5.dp.toPx() else 0f) {
         val w = this.size.width; val h = this.size.height
         fun tri(x0: Float, x1: Float, flip: Boolean) {
             val p = androidx.compose.ui.graphics.Path()
             if (!flip) { p.moveTo(x0, h * 0.15f); p.lineTo(x1, h * 0.5f); p.lineTo(x0, h * 0.85f) }
             else { p.moveTo(x1, h * 0.15f); p.lineTo(x0, h * 0.5f); p.lineTo(x1, h * 0.85f) }
-            p.close(); drawPath(p, tint)
+            p.close(); drawPath(p, col)
         }
         when (kind) {
             "play" -> tri(w * 0.2f, w * 0.85f, false)
             "pause" -> {
                 val r = androidx.compose.ui.geometry.CornerRadius(w * 0.05f)
-                drawRoundRect(tint, androidx.compose.ui.geometry.Offset(w * 0.22f, h * 0.15f), androidx.compose.ui.geometry.Size(w * 0.22f, h * 0.7f), r)
-                drawRoundRect(tint, androidx.compose.ui.geometry.Offset(w * 0.56f, h * 0.15f), androidx.compose.ui.geometry.Size(w * 0.22f, h * 0.7f), r)
+                drawRoundRect(col, androidx.compose.ui.geometry.Offset(w * 0.22f, h * 0.15f), androidx.compose.ui.geometry.Size(w * 0.22f, h * 0.7f), r)
+                drawRoundRect(col, androidx.compose.ui.geometry.Offset(w * 0.56f, h * 0.15f), androidx.compose.ui.geometry.Size(w * 0.22f, h * 0.7f), r)
             }
             "fwd" -> { tri(w * 0.02f, w * 0.52f, false); tri(w * 0.48f, w * 0.98f, false) }
             "rew" -> { tri(w * 0.02f, w * 0.52f, true); tri(w * 0.48f, w * 0.98f, true) }
@@ -646,9 +650,11 @@ fun PIcon(kind: String, size: androidx.compose.ui.unit.Dp, tint: Color = Color(0
                 val sw = w * 0.11f
                 val open = kind == "unlock"
                 val arc = androidx.compose.ui.geometry.Rect(w * 0.27f, h * 0.05f, w * 0.73f, h * 0.7f)
-                drawArc(tint, 180f, if (open) 150f else 180f, false, arc.topLeft, arc.size, style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
-                drawRoundRect(tint, androidx.compose.ui.geometry.Offset(w * 0.15f, h * 0.45f), androidx.compose.ui.geometry.Size(w * 0.7f, h * 0.5f), androidx.compose.ui.geometry.CornerRadius(w * 0.1f))
+                drawArc(col, 180f, if (open) 150f else 180f, false, arc.topLeft, arc.size, style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                drawRoundRect(col, androidx.compose.ui.geometry.Offset(w * 0.15f, h * 0.45f), androidx.compose.ui.geometry.Size(w * 0.7f, h * 0.5f), androidx.compose.ui.geometry.CornerRadius(w * 0.1f))
             }
         }
+        }
+      }
     }
 }
