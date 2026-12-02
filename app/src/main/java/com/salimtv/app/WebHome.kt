@@ -275,7 +275,7 @@ fun RadioMiniCard(onPlay: (Item) -> Unit, onOpenRadio: () -> Unit, modifier: Mod
         }
         Box(Modifier.tvClick("home-radio", "prev", shape = RoundedCornerShape(50)) { idx = (idx - 1 + list.size) % list.size }.padding(8.dp)) { Glyph("prev", Color.White, 18.dp) }
         Box(Modifier.size(44.dp).tvClick("home-radio", "play", shape = RoundedCornerShape(50)) { onPlay(st.toItem()) }
-            .background(Brush.horizontalGradient(listOf(Color(0xFFFFB347), Color(0xFFE07A00))), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+            .background(Brush.horizontalGradient(listOf(Color(0xFFC9A480), Color(0xFFBF9366))), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
             Glyph("play", Color.White, 18.dp)
         }
         Box(Modifier.tvClick("home-radio", "next", shape = RoundedCornerShape(50)) { idx = (idx + 1) % list.size }.padding(8.dp)) { Glyph("next", Color.White, 18.dp) }
@@ -310,7 +310,7 @@ fun WebBottomBar(tabs: List<Tab>, current: Tab, onTab: (Tab) -> Unit) {
                 val w = (bubbleW.value - with(den) { 8.dp.toPx() }).coerceAtLeast(with(den) { 24.dp.toPx() })
                 val left = bubbleX.value - bubbleW.value / 2f + with(den) { 4.dp.toPx() }
                 drawRoundRect(
-                    Brush.horizontalGradient(listOf(Color(0xFFFFB347), Color(0xFFE07A00))),
+                    Brush.horizontalGradient(listOf(Color(0xFFC9A480), Color(0xFFBF9366))),
                     topLeft = androidx.compose.ui.geometry.Offset(left, (size.height - h) / 2f),
                     size = androidx.compose.ui.geometry.Size(w, h),
                     cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2f, h / 2f)

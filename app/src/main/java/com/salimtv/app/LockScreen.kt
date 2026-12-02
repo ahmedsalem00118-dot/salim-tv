@@ -40,7 +40,7 @@ fun LockedCategoriesOverlay() {
     var none by remember { mutableStateOf(false) }
 
     Box(
-        Modifier.fillMaxSize().background(Color(0xF0040615)).pointerInput(Unit) { detectTapGestures { } },
+        Modifier.fillMaxSize().background(Color(0xF02B211C)).pointerInput(Unit) { detectTapGestures { } },
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -81,7 +81,7 @@ fun LockedCategoriesOverlay() {
                 if (none) Text(tr("مفيش تصنيفات جديدة اتعرفت كأنها للكبار.", "No new adult categories were detected."), color = Color.Gray, fontSize = 13.sp)
                 when {
                     r == null -> Text(tr("جاري التحميل...", "Loading..."), color = Color.White)
-                    list == null -> Text(tr("تعذر تحميل التصنيفات", "Could not load categories"), color = Color(0xFFFF8A80))
+                    list == null -> Text(tr("تعذر تحميل التصنيفات", "Could not load categories"), color = Color(0xFFDF9A94))
                     else -> LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(list.size, key = { list[it].kind + ":" + list[it].id }) { i ->
                             val c = list[i]

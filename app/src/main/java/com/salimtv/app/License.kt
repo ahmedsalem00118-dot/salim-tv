@@ -215,7 +215,7 @@ fun LicenseGate() {
                     Modifier.widthIn(max = 360.dp).fillMaxWidth(), singleLine = true,
                     placeholder = { Text("XXXX-XXXX-XXXX") },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii))
-                if (LicenseMgr.error.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(LicenseMgr.error, color = Color(0xFFFF8A80)) }
+                if (LicenseMgr.error.isNotEmpty()) { Spacer(Modifier.height(8.dp)); Text(LicenseMgr.error, color = Color(0xFFDF9A94)) }
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     GBtn(if (LicenseMgr.busy) tr("جاري...", "Working...") else tr("تفعيل", "Activate"), "license", "go", true) { LicenseMgr.redeem(code) }
@@ -235,7 +235,7 @@ fun SalimSubCard() {
     val st = LicenseMgr.status
     if (st != LicenseMgr.S.Trial && st != LicenseMgr.S.Active) return
     val d = LicenseMgr.daysLeft
-    val col = when { st == LicenseMgr.S.Trial && d <= 3 -> Color(0xFFE74C3C); st == LicenseMgr.S.Trial && d <= 7 -> Color(0xFFFFB020); else -> Color(0xFF2ECC71) }
+    val col = when { st == LicenseMgr.S.Trial && d <= 3 -> Color(0xFFC4695D); st == LicenseMgr.S.Trial && d <= 7 -> Color(0xFFCCAA87); else -> Color(0xFF2ECC71) }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).background(Chip, RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)

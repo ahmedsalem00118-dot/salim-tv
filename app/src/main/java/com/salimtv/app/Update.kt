@@ -154,7 +154,7 @@ fun UpdateOverlay() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     BackHandler { UpdateMgr.dismiss() }
-    Box(Modifier.fillMaxSize().background(Color(0xB30A0806)), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Color(0xB32B211C)), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 480.dp).padding(24.dp)
                 .background(CardBg, RoundedCornerShape(22.dp)).border(1.dp, Outline, RoundedCornerShape(22.dp)).padding(28.dp),
@@ -178,7 +178,7 @@ fun UpdateOverlay() {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(Modifier.tvClick("update", "dl", autoFocus = true, shape = RoundedCornerShape(16.dp)) { UpdateMgr.download(ctx, scope) }
                             .background(Gold, RoundedCornerShape(16.dp)).padding(horizontal = 34.dp, vertical = 12.dp)) {
-                            Text(tr("تحميل", "Download"), color = Color(0xFF14100D), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(tr("تحميل", "Download"), color = Color(0xFF1A1200), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         Btn(tr("لأ", "No"), "update", "no") { UpdateMgr.dismiss() }
                     }
@@ -189,7 +189,7 @@ fun UpdateOverlay() {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(Modifier.tvClick("update", "perm", autoFocus = true, shape = RoundedCornerShape(16.dp)) { UpdateMgr.openPermSettings(ctx) }
                             .background(Gold, RoundedCornerShape(16.dp)).padding(horizontal = 26.dp, vertical = 12.dp)) {
-                            Text(tr("فتح الإعدادات", "Open settings"), color = Color(0xFF14100D), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                            Text(tr("فتح الإعدادات", "Open settings"), color = Color(0xFF1A1200), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                         }
                         Btn(tr("إلغاء", "Cancel"), "update", "cancel") { UpdateMgr.dismiss() }
                     }

@@ -25,7 +25,7 @@ fun ArrangeOverlay(req: ArrangeReq) {
     val labels = remember(req) { req.entries.toMap() }
     val shown = App.applyOrder(req.key, req.entries.map { it.first }) { it }
     Box(
-        Modifier.fillMaxSize().background(Color(0xF0040615)).pointerInput(Unit) { detectTapGestures { } },
+        Modifier.fillMaxSize().background(Color(0xF02B211C)).pointerInput(Unit) { detectTapGestures { } },
         contentAlignment = Alignment.Center
     ) {
         Column(

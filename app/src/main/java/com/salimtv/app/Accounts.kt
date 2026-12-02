@@ -97,7 +97,7 @@ fun AccountsOverlay() {
                 OutlinedTextField(user, { user = it }, w, singleLine = true, colors = fieldColors, label = { Text(tr("اسم المستخدم", "Username")) })
                 OutlinedTextField(pass, { pass = it }, w, singleLine = true, colors = fieldColors, label = { Text(tr("كلمة المرور", "Password")) },
                     visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-                if (error.isNotEmpty()) Text(error, color = Color(0xFFFF8A80))
+                if (error.isNotEmpty()) Text(error, color = Color(0xFFDF9A94))
                 Btn(if (busy) tr("جاري التحقق...", "Checking...") else tr("اتصال وحفظ", "Connect and save"), "accounts", "connect") {
                     if (busy) return@Btn
                     val s = normalizeServer(server)

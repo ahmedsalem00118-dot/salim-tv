@@ -172,7 +172,7 @@ fun AssistantOverlay(onOpen: (Item) -> Unit) {
     DisposableEffect(Unit) { onDispose { ear?.stop() } }
     BackHandler { AssistMgr.dismiss() }
 
-    Box(Modifier.fillMaxSize().background(Color(0xB30A0806)), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().background(Color(0xB32B211C)), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.padding(top = 90.dp).widthIn(max = 660.dp).fillMaxWidth().padding(24.dp)
                 .background(CardBg, RoundedCornerShape(22.dp)).border(1.dp, Outline, RoundedCornerShape(22.dp)).padding(22.dp),
@@ -181,7 +181,7 @@ fun AssistantOverlay(onOpen: (Item) -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(52.dp).background(if (ear != null) Gold else Chip, RoundedCornerShape(16.dp))
                     .tvClick("assist", "mic", shape = RoundedCornerShape(16.dp)) { mic() },
-                    contentAlignment = Alignment.Center) { Glyph("mic", if (ear != null) Color(0xFF14100D) else Gold, 26.dp) }
+                    contentAlignment = Alignment.Center) { Glyph("mic", if (ear != null) Color(0xFF1A1200) else Gold, 26.dp) }
                 Column {
                     Text(tr("المستشار الذكي", "Smart Advisor"), color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
                     Text(
@@ -206,7 +206,7 @@ fun AssistantOverlay(onOpen: (Item) -> Unit) {
                 )
                 Box(Modifier.tvClick("assist", "ask", shape = RoundedCornerShape(12.dp)) { if (q.isNotBlank()) AssistMgr.consult(q.trim(), scope, appCtx) }
                     .background(Gold, RoundedCornerShape(12.dp)).padding(horizontal = 20.dp, vertical = 11.dp)) {
-                    Text(tr("اسأل", "Ask"), color = Color(0xFF14100D), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(tr("اسأل", "Ask"), color = Color(0xFF1A1200), fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
             when (ph) {

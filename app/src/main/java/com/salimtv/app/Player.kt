@@ -386,11 +386,11 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                     }
                 }
             }
-            if (edgeVol >= 0f) Box(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).width(8.dp).height(150.dp).background(Color(0x590A0530), RoundedCornerShape(4.dp)).border(1.dp, Color(0x77FFFFFF), RoundedCornerShape(4.dp))) {
-                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(edgeVol.coerceIn(0f, 1f)).background(Brush.verticalGradient(listOf(Color(0xFFD9B8FF), Color(0xFF8A5CF0))), RoundedCornerShape(4.dp)))
+            if (edgeVol >= 0f) Box(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).width(8.dp).height(150.dp).background(Color(0x592B211C), RoundedCornerShape(4.dp)).border(1.dp, Color(0x77FFFFFF), RoundedCornerShape(4.dp))) {
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(edgeVol.coerceIn(0f, 1f)).background(Brush.verticalGradient(listOf(Color(0xFFE2B98A), Color(0xFFBF9366))), RoundedCornerShape(4.dp)))
             }
-            if (edgeBri >= 0f) Box(Modifier.align(Alignment.CenterStart).padding(start = 6.dp).width(8.dp).height(150.dp).background(Color(0x590A0530), RoundedCornerShape(4.dp)).border(1.dp, Color(0x77FFFFFF), RoundedCornerShape(4.dp))) {
-                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(edgeBri.coerceIn(0f, 1f)).background(Brush.verticalGradient(listOf(Color(0xFFFFE9A8), Color(0xFFFFB93E))), RoundedCornerShape(4.dp)))
+            if (edgeBri >= 0f) Box(Modifier.align(Alignment.CenterStart).padding(start = 6.dp).width(8.dp).height(150.dp).background(Color(0x592B211C), RoundedCornerShape(4.dp)).border(1.dp, Color(0x77FFFFFF), RoundedCornerShape(4.dp))) {
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(edgeBri.coerceIn(0f, 1f)).background(Brush.verticalGradient(listOf(Color(0xFFF3E2C7), Color(0xFFD9B083))), RoundedCornerShape(4.dp)))
             }
             msg?.let {
                 Text(it, color = Color.White, fontSize = 22.sp,
@@ -403,7 +403,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             if (sleepDlg) {
                 var txt by remember { mutableStateOf(if (sleepMin > 0) sleepMin.toString() else "") }
                 androidx.compose.ui.window.Dialog(onDismissRequest = { sleepDlg = false }) {
-                    Column(Modifier.background(Color(0xFF1E1814), RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.background(Color(0xFF3A2C26), RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(tr("مؤقت النوم (بالدقائق)", "Sleep timer (minutes)"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(15, 30, 60, 90).forEach { m ->
@@ -432,7 +432,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
             if (locked && lockHint > 0) Box(Modifier.align(Alignment.CenterStart).padding(16.dp).size(56.dp).tvClick("player", "unlock", shape = RoundedCornerShape(50), extFr = unlockFr) { locked = false; lockHint = 0 }
                 .background(Color(0xCC1E1814), RoundedCornerShape(50)), contentAlignment = Alignment.Center) { Text("🔓", fontSize = 24.sp) }
             if (resumeAsk) Box(Modifier.fillMaxSize().background(Color(0xCC000000)), contentAlignment = Alignment.Center) {
-                Column(Modifier.background(Color(0xFF1E1814), RoundedCornerShape(18.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.background(Color(0xFF3A2C26), RoundedCornerShape(18.dp)).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(tr("كنت واقف عند ", "You stopped at ") + fmtTime(req.startMs), color = Color.White, fontSize = 16.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         PBtn(tr("تابع المشاهدة", "Resume"), "resume", 1f, extFr = resumeFr) { resumeAsk = false; player.seekTo(req.startMs); player.play() }
@@ -465,13 +465,13 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                                 },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Box(Modifier.fillMaxWidth().height((16 * sc).dp).background(Color(0xFF241B16), RoundedCornerShape(9.dp))) {
+                                Box(Modifier.fillMaxWidth().height((16 * sc).dp).background(Color(0xFF6F5A4B), RoundedCornerShape(9.dp))) {
                                     Box(Modifier.fillMaxWidth().height((3 * sc).dp).align(Alignment.TopCenter).background(Color(0x66000000), RoundedCornerShape(9.dp)))
                                     Box(Modifier.fillMaxWidth().height((2 * sc).dp).align(Alignment.BottomCenter).background(Color(0x22FFFFFF), RoundedCornerShape(9.dp)))
                                     val f = if (dur > 0) (pos.toFloat() / dur).coerceIn(0f, 1f) else 0f
-                                    Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(Brush.verticalGradient(listOf(Color(0xFFFFB347), Color(0xFFE07A00))), RoundedCornerShape(9.dp))) {
+                                    Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(Brush.verticalGradient(listOf(Color(0xFFE2B98A), Color(0xFFD9B083))), RoundedCornerShape(9.dp))) {
                                         Box(Modifier.fillMaxWidth().height((5 * sc).dp).align(Alignment.TopCenter).padding(horizontal = 4.dp).background(Brush.verticalGradient(listOf(Color(0x59FFFFFF), Color(0x00FFFFFF))), RoundedCornerShape(9.dp)))
-                                        Box(Modifier.size((15 * sc).dp).align(Alignment.CenterEnd).offset(x = (7 * sc).dp).background(Brush.verticalGradient(listOf(Color(0xFFFFD08A), Color(0xFFE07A00))), RoundedCornerShape(50)).border(1.5.dp, Color(0xCCFFFFFF), RoundedCornerShape(50)))
+                                        Box(Modifier.size((15 * sc).dp).align(Alignment.CenterEnd).offset(x = (7 * sc).dp).background(Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFFFF3E6))), RoundedCornerShape(50)).border(1.5.dp, Color(0xFFE2B98A), RoundedCornerShape(50)))
                                     }
                                 }
                             }
@@ -607,7 +607,7 @@ fun Modifier.p3d(key: String, shape: androidx.compose.ui.graphics.Shape, extFr: 
         .shadow(if (foc) 10.dp else 2.dp, shape)
         .tvClick("player", key, false, shape, onFocusChange = { foc = it; BarFocus.n += if (it) 1 else -1; if (BarFocus.n < 0) BarFocus.n = 0 }, extFr = extFr, onClick = onClick)
         .background(Color(0xCC15100D), shape)
-        .background(if (foc) Brush.verticalGradient(listOf(Color(0xFFFFB347), Color(0xFFE8801A))) else Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x14FFFFFF))), shape)
+        .background(if (foc) Brush.verticalGradient(listOf(Color(0xFFC9A480), Color(0xFFB0865A))) else Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x14FFFFFF))), shape)
         .drawBehind {
             drawRoundRect(
                 Brush.verticalGradient(listOf(Color(0x55FFFFFF), Color(0x00FFFFFF)), endY = size.height * 0.6f),

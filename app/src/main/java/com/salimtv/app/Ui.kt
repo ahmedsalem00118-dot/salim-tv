@@ -37,20 +37,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-val Gold = Color(0xFFFF8A2B) // the single accent: warm orange, same family as the glass focus ring
-val Orange = Color(0xFFFF9D1C) // selection / focus highlight
+val Gold = Color(0xFFBF9366) // the single accent: warm orange, same family as the glass focus ring
+val Orange = Color(0xFFC1976D) // selection / focus highlight
 val OrangeText = Color(0xFF1A1200) // dark text on the orange pill
-val Bg = Color(0xFF14100D)
-val CardBg = Color(0xFF1E1814)
-val ChipBg = Color(0xFF100C0A)
-val Outline = Color(0xFF2C241E)
-val Chip = Color(0xFF282019) // quiet icon chip on cards
-val GlassTop = Color(0xFF2A211C)
-val GlassBot = Color(0xFF0F0B09)
-val GlassStroke = Color(0x40FFFFFF)
-val GlassOrange = Color(0xFFFF8A2B)
+val Bg = Color(0xFF352923)
+val CardBg = Color(0xFF3A2C26)
+val ChipBg = Color(0xFF312620)
+val Outline = Color(0xFF47362E)
+val Chip = Color(0xFF413429) // quiet icon chip on cards
+val GlassTop = Color(0xFF3E3029)
+val GlassBot = Color(0xFF2B211C)
+val GlassStroke = Color(0xFF47362E)
+val GlassOrange = Color(0xFFCDA783)
 fun glassFill() = Brush.verticalGradient(listOf(Color(0x33FFFFFF), Color(0x14FFFFFF)))
-fun glassBackdrop() = Brush.radialGradient(listOf(Color(0xFF3A2C22), Color(0xFF17110D), GlassBot), radius = 1400f)
+fun glassBackdrop() = Brush.radialGradient(listOf(Color(0xFF3A2C26), Color(0xFF352923), GlassBot), radius = 1400f)
 val Mono = androidx.compose.ui.text.font.FontFamily.Monospace
 
 /** Remembers list/grid scroll positions so Back returns to the same spot (list keeps its place). */
@@ -172,7 +172,7 @@ fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress:
                 }
             }
             if (rating != null) {
-                Text("★ " + (if (rating > 10) 10 else Math.round(rating)).toString() + "/10", color = Color(0xFF14100D), fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                Text("★ " + (if (rating > 10) 10 else Math.round(rating)).toString() + "/10", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(Gold, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
             }
         }
@@ -246,7 +246,7 @@ fun MenuTile(glyph: String, title: String, sub: String, screen: String, key: Str
 }
 
 val NeonBlue = Color(0xFF2D9CFF)
-val NeonRed = Color(0xFFFF3B5C)
+val NeonRed = Color(0xFFC76B77)
 val NeonGreen = Color(0xFF39FF88)
 
 /** "Salim TV" brand lockup: white wordmark, orange TV. One accent, no glow. */

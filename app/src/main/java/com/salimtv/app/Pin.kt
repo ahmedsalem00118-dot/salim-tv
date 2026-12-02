@@ -65,7 +65,7 @@ fun PinOverlay(flow: PinFlow) {
         PinFlow.RemoveVerify -> tr("اكتب الرقم السري لحذفه", "Enter PIN to remove it")
     }
     Box(
-        Modifier.fillMaxSize().background(Color(0xF0040615)).pointerInput(Unit) { detectTapGestures { } },
+        Modifier.fillMaxSize().background(Color(0xF02B211C)).pointerInput(Unit) { detectTapGestures { } },
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -88,7 +88,7 @@ fun PinOverlay(flow: PinFlow) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 label = { Text(tr("أعد كتابة الرقم", "Repeat PIN")) }
             )
-            if (err.isNotEmpty()) Text(err, color = Color(0xFFFF8A80))
+            if (err.isNotEmpty()) Text(err, color = Color(0xFFDF9A94))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Btn(tr("تأكيد", "OK"), "pin", "ok") { submit() }
                 Btn(tr("إلغاء", "Cancel"), "pin", "cancel") { App.pinFlow = null; App.openAfterPin = false }

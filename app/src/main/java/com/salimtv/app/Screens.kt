@@ -76,7 +76,7 @@ fun LoginScreen() {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
         Spacer(Modifier.height(16.dp))
         if (error.isNotEmpty()) {
-            Text(error, color = Color(0xFFFF8A80)); Spacer(Modifier.height(10.dp))
+            Text(error, color = Color(0xFFDF9A94)); Spacer(Modifier.height(10.dp))
         }
         Btn(if (busy) tr("جاري الدخول...", "Signing in...") else tr("دخول", "Sign in"), "login", "go") {
             if (busy) return@Btn
@@ -276,7 +276,7 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (phoneUi && portraitUi) Glyph("menu", Color.White, 18.dp,
                         modifier = Modifier.tvClick("cat-top-$kind", "cats", shape = RoundedCornerShape(10.dp)) { showCats = !showCats }
-                            .background(Brush.verticalGradient(listOf(Color(0xFFFFB347), Color(0xFFE07A00))), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFFC9A480), Color(0xFFBF9366))), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
                     androidx.compose.foundation.text.BasicTextField(
                         catQ, { catQ = it }, singleLine = true,
                         textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
@@ -363,7 +363,7 @@ fun SideRow(label: String, count: String, selected: Boolean, screen: String, key
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = if (ph) 2.dp else 1.dp).clip(RoundedCornerShape(10.dp))
             .tvClick(screen, key, shape = RoundedCornerShape(10.dp), onFocusChange = { foc = it }, extFr = extFr, onClick = onClick)
-            .background(if (ph) Brush.verticalGradient(if (selected) listOf(Color(0xFFFFB347), Color(0xFFE07A00)) else listOf(Color(0xFF2E2620), Color(0xFF1A1512))) else (if (selected) Brush.verticalGradient(listOf(Color(0x66FF9D1C), Color(0x33FF9D1C))) else glassFill()))
+            .background(if (ph) Brush.verticalGradient(if (selected) listOf(Color(0xFFC9A480), Color(0xFFBF9366)) else listOf(Color(0xFF3E3029), Color(0xFF312620))) else (if (selected) Brush.verticalGradient(listOf(Color(0x66C1976D), Color(0x33C1976D))) else glassFill()))
             .padding(horizontal = if (ph) 8.dp else 12.dp, vertical = if (ph) 7.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
@@ -657,7 +657,7 @@ fun DetailScreen(item: Item, onBack: () -> Unit, onPlay: (List<PlayReq>, Int) ->
                                     }
                                     onPlay(reqs, gi.coerceAtLeast(0))
                                 }
-                                .background(Brush.verticalGradient(if (isCur && prog > 0) listOf(Color(0xFFFFB347), Color(0xFFE07A00)) else listOf(Color(0xFF2E2620), Color(0xFF1A1512))), shape)
+                                .background(Brush.verticalGradient(if (isCur && prog > 0) listOf(Color(0xFFC9A480), Color(0xFFBF9366)) else listOf(Color(0xFF3E3029), Color(0xFF312620))), shape)
                                 .padding(horizontal = 6.dp, vertical = 8.dp)
                         ) {
                             val label = tr("حلقة ", "Episode ") + e.num + (if (e.title.isNotBlank() && e.title.trim() != (tr("حلقة ", "Episode ") + e.num).trim()) " - " + e.title.trim() else "")
@@ -845,7 +845,7 @@ fun SubscriptionCard() {
         a.exp == null -> NeonGreen to tr("الاشتراك: بدون تاريخ انتهاء", "Subscription: no expiry date")
         else -> {
             val d = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date(a.exp * 1000))
-            (if (days!! <= 7) Color(0xFFFFB020) else NeonGreen) to
+            (if (days!! <= 7) Color(0xFFCCAA87) else NeonGreen) to
                 tr("ينتهي: $d  ·  المتبقي: ${days} يوم", "Expires: $d  ·  ${days} days left")
         }
     }
