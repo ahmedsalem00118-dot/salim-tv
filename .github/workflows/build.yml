@@ -38,7 +38,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SalimTV-2.22
+          name: SalimTV-2.29
           path: SalimTV.apk
       - name: Publish release
         if: github.ref == 'refs/heads/main'
@@ -46,4 +46,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --cleanup-tag -y || true
-          gh release create latest SalimTV.apk --title "Salim TV (latest) 2.22" --notes "2.22: Android TV remote fixes (DOWN reaches the player buttons, resume dialog is selectable with OK), smaller category list, slimmer 3D player menu. Rollback: tag android-v2.21 (then android-v2.20)." --latest
+          gh release create latest SalimTV.apk --title "Salim TV (latest) 2.29" --notes "2.29: content refresh button on the home header, update button next to the logo, fixes the home search crash on big libraries (lists are read as a stream), UI click sounds off, Android TV remote fixes. Rollback: tag android-v2.21 (then android-v2.20)." --latest
