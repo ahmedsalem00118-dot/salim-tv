@@ -138,6 +138,8 @@ sleep 6
 shot tv22-update-after-download
 adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell input keyevent KEYCODE_BACK; sleep 1
+# reset the mock update state so a relaunch in ensure_home doesn't pop the update dialog
+curl -s "http://127.0.0.1:8080/__updatemode?v=2.24"; echo
 # --- smart advisor ---
 tap_text "المستشار الذكي" && sleep 3
 shot tv23-assistant-open
