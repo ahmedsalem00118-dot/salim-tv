@@ -230,7 +230,7 @@ fun WebHeader(onSearch: () -> Unit) {
             Text(fmt("h:mm a", now), color = Color.White, fontSize = 17.sp, fontFamily = Mono, fontWeight = FontWeight.Bold)
             Text(fmt("EEEE، d MMMM", now), color = Color.Gray, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        RotateIconBtn(activityOf(LocalContext.current))
+        if (UiFlags.SHOW_HOME_ROTATE_BTN) RotateIconBtn(activityOf(LocalContext.current))
         Box(Modifier.tvClick("home-top", "search", shape = RoundedCornerShape(50)) { onSearch() }.padding(8.dp)) { Glyph("search", Color.White, 18.dp) }
         if (App.pinSet) {
             Box(Modifier.tvClick("home-top", "lock", shape = RoundedCornerShape(50)) {

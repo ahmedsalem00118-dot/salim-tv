@@ -98,6 +98,7 @@ class Store(ctx: Context) {
 object UiFlags {
     const val SHOW_SUBTITLE_BTN = false      // player: subtitles (CC) button
     const val SHOW_AUDIO_TRACK_BTN = false   // player: audio-track button (the volume boost button stays)
+    const val SHOW_HOME_ROTATE_BTN = false   // home header: rotate icon
     const val SHOW_ROTATE_BTN = false        // player: screen-rotate button
 }
 
