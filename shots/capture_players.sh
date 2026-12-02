@@ -90,7 +90,7 @@ adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE
 relaunch
 tap_text "مسلسلات" && sleep 10
 shot sc-list
-adb shell input tap 110 300; sleep 12
+adb shell input tap 1430 345; sleep 12
 shot sc-after-tap
 play_shots cont
 adb shell dumpsys window | grep -i mCurrentFocus | head -2
