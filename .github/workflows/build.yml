@@ -38,7 +38,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SalimTV-2.30
+          name: SalimTV-2.33
           path: SalimTV.apk
       - name: Publish release
         if: github.ref == 'refs/heads/main'
@@ -46,4 +46,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --cleanup-tag -y || true
-          gh release create latest SalimTV.apk --title "Salim TV (latest) 2.30" --notes "2.30: previous/next episode buttons also when a series is opened from Continue watching, previous/next film buttons in the movie player. 2.29: content refresh button on the home header, update button next to the logo, fixes the home search crash on big libraries (lists are read as a stream), UI click sounds off, Android TV remote fixes. Rollback: tag android-v2.29 (then android-v2.21)." --latest
+          gh release create latest SalimTV.apk --title "Salim TV (latest) 2.33" --notes "2.33: forced update (admin can force an update, the app shows a must-update screen at start) and the app reports its version. Also 2.32: remote seek bar with 20 second steps, subtitle/audio/rotate buttons hidden, download button next to the lock, spinner-only loading, smaller side lists, accounts duplicate fix. Rollback: tag android-v2.30 (then android-v2.29). 2.30: previous/next episode buttons also when a series is opened from Continue watching, previous/next film buttons in the movie player. 2.29: content refresh button on the home header, update button next to the logo, fixes the home search crash on big libraries (lists are read as a stream), UI click sounds off, Android TV remote fixes. Rollback (older): android-v2.29, android-v2.21." --latest
