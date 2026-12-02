@@ -147,7 +147,7 @@ fun Root() {
     val tabs = (listOf(Tab.Home) + App.applyOrder("tabs", Tab.values().filter { it != Tab.Home && it != Tab.Search }) { it.name }).filter { t ->
         when (t) { Tab.Live -> !App.secHidden("live"); Tab.Movies -> !App.secHidden("vod"); Tab.Series -> !App.secHidden("series"); Tab.Radio -> !App.secHidden("radio"); else -> true }
     }
-    LaunchedEffect(tabs.size, tab) { if (tab !in tabs) tab = Tab.Home }
+    LaunchedEffect(tabs.size, tab) { if (tab != Tab.Search && tab !in tabs) tab = Tab.Home }
 
     BackHandler(enabled = stack.isNotEmpty() || tab != Tab.Home) {
         if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) else tab = Tab.Home
