@@ -26,17 +26,17 @@ tap_text() {
   adb shell input tap $coords
 }
 field() { tap_text "$1" || return 1; sleep 1; adb shell input text "$2"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; }
-# back out until the home screen (with المستشار الذكي) is showing; relaunch if BACK exited the app
+# back out until the home screen (with المستشار الذكي) is showing; if BACKs don't get there
+# (locked player swallows keys), force-stop and relaunch into a clean home
 ensure_home() {
   local i
-  for i in 1 2 3 4 5; do
+  for i in 1 2 3; do
     if dumpui && grep -q 'المستشار الذكي' /tmp/uix.xml; then return 0; fi
-    if ! grep -q 'com.salimtv.app' /tmp/uix.xml 2>/dev/null; then
-      adb shell am start -n com.salimtv.app/.MainActivity; sleep 8
-    else
-      adb shell input keyevent KEYCODE_BACK; sleep 2
-    fi
+    adb shell input keyevent KEYCODE_BACK; sleep 2
   done
+  adb shell am force-stop com.salimtv.app; sleep 1
+  adb shell wm size 1920x1080; adb shell wm density 240
+  adb shell am start -n com.salimtv.app/.MainActivity; sleep 10
   dumpui && grep -q 'المستشار الذكي' /tmp/uix.xml
 }
 curl -s "http://127.0.0.1:8787/__mode?m=trial20"; echo
