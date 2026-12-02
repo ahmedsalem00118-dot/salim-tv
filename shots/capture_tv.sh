@@ -137,5 +137,22 @@ dumpui && grep -q 'فيلم عربي' /tmp/uix.xml && echo "STATE-assistant-card
 tap_text "فيلم عربي طويل" && sleep 6
 shot tv25-assistant-opened
 adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
+# --- fuzzy/keyword matching: misspelled Arabic ---
+tap_text "المستشار الذكي" && sleep 3
+tap_text "اكتب سؤالك…"; sleep 1; adb shell input text "typo arabic"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+tap_text "اسأل" && sleep 8
+shot tv26-assistant-fuzzy-ar
+dumpui && grep -q 'البحث التقريبي' /tmp/uix.xml && echo "STATE-fuzzy-ar-reply: visible" || echo "STATE-fuzzy-ar-reply: hidden"
+dumpui && grep -q 'فيلم عربي' /tmp/uix.xml && echo "STATE-fuzzy-ar-cards: visible" || echo "STATE-fuzzy-ar-cards: hidden"
+adb shell input keyevent KEYCODE_BACK; sleep 2
+# --- fuzzy/keyword matching: misspelled English ---
+tap_text "المستشار الذكي" && sleep 3
+tap_text "اكتب سؤالك…"; sleep 1; adb shell input text "english typo"; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1
+tap_text "اسأل" && sleep 8
+shot tv27-assistant-fuzzy-en
+dumpui && grep -q 'Some Very Long English' /tmp/uix.xml && echo "STATE-fuzzy-en-cards: visible" || echo "STATE-fuzzy-en-cards: hidden"
+adb shell input keyevent KEYCODE_BACK; sleep 2
+adb shell input keyevent KEYCODE_BACK; sleep 2
 adb logcat -d -t 3000 > shots-out/logcat.txt || true
 grep -E "FATAL EXCEPTION" shots-out/logcat.txt | head -5 || true

@@ -78,12 +78,57 @@ object AssistMgr {
         }
     }
 
+    /** Normalize for keyword matching: lowercase, unify alef/ya/ta-marbuta forms,
+     * strip tatweel and harakat so أ/إ/آ/ا and ى/ي and ة/ه spellings all match. */
+    private fun norm(s: String): String {
+        val sb = StringBuilder()
+        for (c in s.lowercase()) {
+            when (c) {
+                'أ', 'إ', 'آ', 'ٱ' -> sb.append('ا')
+                'ة' -> sb.append('ه')
+                'ى' -> sb.append('ي')
+                'ؤ' -> sb.append('و')
+                'ئ' -> sb.append('ي')
+                'ـ' -> {}
+                in 'ً'..'ْ' -> {}
+                else -> sb.append(c)
+            }
+        }
+        return sb.toString()
+    }
+
+    /** True when a and b are within `max` edits (bounded Levenshtein, early exit). */
+    private fun near(a: String, b: String, max: Int): Boolean {
+        if (kotlin.math.abs(a.length - b.length) > max) return false
+        var prev = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val cur = IntArray(b.length + 1)
+            cur[0] = i
+            var rowMin = i
+            for (j in 1..b.length) {
+                val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+                cur[j] = minOf(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+                if (cur[j] < rowMin) rowMin = cur[j]
+            }
+            if (rowMin > max) return false
+            prev = cur
+        }
+        return prev[b.length] <= max
+    }
+
     private fun search(api: Api, appCtx: Context, kind: String, query: String, maxMin: Int?): List<Item> {
-        val words = query.split(Regex("\\s+")).filter { it.length > 1 }
+        val words = norm(query).split(Regex("\\s+")).filter { it.length > 1 }
         fun match(items: List<Item>): List<Item> {
             val scored = items.mapNotNull { it ->
-                val n = it.name.lowercase()
-                val sc = words.count { w -> n.contains(w.lowercase()) }
+                val n = norm(it.name)
+                val tokens = n.split(Regex("\\s+"))
+                var sc = 0
+                for (w in words) {
+                    when {
+                        n.contains(w) -> sc += 2
+                        w.length > 2 && tokens.any { t -> near(w, t, if (w.length > 4) 2 else 1) } -> sc += 1
+                    }
+                }
                 if (sc > 0 || words.isEmpty()) it to sc else null
             }.sortedByDescending { it.second }.map { it.first }
             return arabicFirst(scored) { it.name }

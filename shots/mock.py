@@ -81,6 +81,12 @@ class H(BaseHTTPRequestHandler):
                 return self._json({"kind": "channel", "query": "beIN", "reply": "دي قنوات رياضية من عندك، اختار وشغّل.", "max_minutes": None})
             if "series" in q:
                 return self._json({"kind": "series", "query": "مسلسل عربي", "reply": "دي مسلسلات قريبة من طلبك.", "max_minutes": None})
+            if "english" in q:
+                # misspelled English keywords: "englsh movi" should still match "English Movie" titles
+                return self._json({"kind": "movie", "query": "englsh movi", "reply": "English fuzzy results.", "max_minutes": None})
+            if "typo" in q or "fuzzy" in q:
+                # misspelled Arabic keywords: فلم (missing ي) + عربى (alef-maqsura) should match فيلم عربي
+                return self._json({"kind": "movie", "query": "فلم عربى", "reply": "دي أفلام عربية بالبحث التقريبي.", "max_minutes": None})
             return self._json({"kind": "movie", "query": "فيلم عربي", "reply": "دي أفلام أكشن أقل من ساعتين من مكتبتك.", "max_minutes": 120})
         self.send_response(404); self.end_headers()
 
