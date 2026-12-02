@@ -48,7 +48,7 @@ object AssistMgr {
     private fun url(): String =
         BuildConfig.AI_URL.ifEmpty { BuildConfig.LICENSE_URL.trimEnd('/') + "/ai/consult" }
 
-    fun open() { if (phase == Phase.IDLE) phase = Phase.LISTENING }
+    fun open() { if (phase == Phase.IDLE) { typed.value = ""; phase = Phase.LISTENING } }
     fun dismiss() { phase = Phase.IDLE; results = emptyList(); message = "" }
 
     fun consult(q: String, scope: CoroutineScope, appCtx: Context) {
