@@ -44,16 +44,14 @@ adb shell settings put system accelerometer_rotation 0
 adb shell am start -n com.salimtv.app/.MainActivity
 sleep 15
 for attempt in 1 2 3 4; do
-  if dumpui && grep -q 'text="دخول"' /tmp/uix.xml; then
-    adb shell input keyevent KEYCODE_BACK; sleep 1
-    field "رابط السيرفر" "http://10.0.2.2:8080"
-    field "اسم المستخدم" "demo"
-    field "كلمة المرور" "demo"
-    tap_text "دخول" && sleep 20
-  else break; fi
+  field "رابط السيرفر" "http://10.0.2.2:8080"
+  field "اسم المستخدم" "demo"
+  field "كلمة المرور" "demo"
+  tap_text "دخول" && sleep 20
   echo "LOGIN_ATTEMPT $attempt"
+  if dumpui && grep -q 'المستشار الذكي' /tmp/uix.xml; then echo "LOGIN_OK"; break; fi
+  adb shell am force-stop com.salimtv.app; sleep 1; adb shell am start -n com.salimtv.app/.MainActivity; sleep 15
 done
-dumpui && (grep -q 'text="دخول"' /tmp/uix.xml && echo "LOGIN_FAILED" || echo "LOGIN_OK")
 # switch the emulator to a TV-like size (1920x1080, 720dp wide => not a phone)
 adb shell wm size 1920x1080; adb shell wm density 240; sleep 6
 adb shell am start -n com.salimtv.app/.MainActivity; sleep 12
