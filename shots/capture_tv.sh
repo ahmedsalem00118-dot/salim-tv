@@ -51,6 +51,8 @@ tap_text "دخول" && sleep 20
 adb shell wm size 1920x1080; adb shell wm density 240; sleep 6
 adb shell am start -n com.salimtv.app/.MainActivity; sleep 12
 shot tv01-home
+tap_text "تحديث المحتوى" && sleep 12
+shot tv01c-after-content-refresh
 tap_text "أفلام" && sleep 10
 shot tv02-movies-category-list
 sleep 2
