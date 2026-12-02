@@ -515,7 +515,7 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                     }
                 }
             }
-            if (controls && !locked && !resumeAsk && !App.inPip) Row(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 56.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            if (controls && !locked && !resumeAsk && error == null && !App.inPip) Row(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 56.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 if (!(!req.live || player.isCurrentMediaItemSeekable)) Spacer(Modifier.size(52.dp))
                 if (!req.live || player.isCurrentMediaItemSeekable) GlassOrb(52.dp, "back10c", { if (req.live) { player.seekTo((player.currentPosition - 10000).coerceAtLeast(0)); touch++ } else seekBy(-10000) }) { Row(verticalAlignment = Alignment.CenterVertically) { PIcon("rew", 16.dp); Text(" 10", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold) } }
                 Box(Modifier.focusRequester(playFocus)) {
