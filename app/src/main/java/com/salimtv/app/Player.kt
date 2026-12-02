@@ -457,14 +457,14 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                             Text(fmtTime(pos), color = Color.White, fontSize = (12 * sc).sp)
                             Box(
                                 Modifier.weight(1f).height((32 * sc).dp)
-                                // 2.31: the seek bar is a remote (D-pad) focus stop: Up from the buttons lands here, Left/Right seek 10s, Up goes on to the pause button
+                                // 2.31: the seek bar is a remote (D-pad) focus stop: Up from the buttons lands here, Left/Right seek 20s, Up goes on to the pause button
                                 .focusRequester(seekFr)
                                 .onFocusChanged { seekFoc = it.isFocused }
                                 .onPreviewKeyEvent { e ->
                                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                                     when (e.key) {
-                                        Key.DirectionLeft -> { seekBy(-10000); touch++; true }
-                                        Key.DirectionRight -> { seekBy(10000); touch++; true }
+                                        Key.DirectionLeft -> { seekBy(-20000); touch++; true }
+                                        Key.DirectionRight -> { seekBy(20000); touch++; true }
                                         Key.DirectionUp -> { runCatching { playFocus.requestFocus() }; true }
                                         else -> false
                                     }
