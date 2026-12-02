@@ -102,6 +102,9 @@ class MainActivity : ComponentActivity() {
 fun SalimApp() {
     val dir = if (App.lang.value == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr
     val backOwner = LocalOnBackPressedDispatcherOwner.current
+    // 2.29: no UI click / navigation sounds anywhere in the app (media and radio playback are unaffected)
+    val rootView = androidx.compose.ui.platform.LocalView.current
+    SideEffect { rootView.isSoundEffectsEnabled = false; rootView.rootView.isSoundEffectsEnabled = false }
     CompositionLocalProvider(LocalLayoutDirection provides dir) {
         MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Bg, surface = Bg)) {
             Surface(
