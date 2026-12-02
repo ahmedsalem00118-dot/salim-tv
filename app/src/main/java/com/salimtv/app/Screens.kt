@@ -157,8 +157,8 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
                             if (waiting) tr("فيه إصدار جديد جاهز", "A new version is ready") else tr("دور على آخر إصدار للتطبيق", "Check for the latest version"),
                             "home-tiles", "update", modifier = m, count = if (waiting) tr("جديد ", "NEW ") + UpdateMgr.info!!.version else "") { UpdateMgr.check(updScope) }
                     }
-                    if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { sections.forEachIndexed { i, t -> tile(i, t, Modifier.weight(1f)) }; updTile(Modifier.weight(1f)); MenuTile("mic", tr("المستشار الذكي", "Smart Advisor"), tr("اسأل بصوتك عن فيلم أو قناة", "Ask by voice for a movie or channel"), "home-tiles", "assistant", modifier = Modifier.weight(1f)) { AssistMgr.open() } }
-                    else { sections.forEachIndexed { i, t -> tile(i, t, Modifier.fillMaxWidth()) }; updTile(Modifier.fillMaxWidth()); MenuTile("mic", tr("المستشار الذكي", "Smart Advisor"), tr("اسأل بصوتك عن فيلم أو قناة", "Ask by voice for a movie or channel"), "home-tiles", "assistant", modifier = Modifier.fillMaxWidth()) { AssistMgr.open() } }
+                    if (wide) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { sections.forEachIndexed { i, t -> tile(i, t, Modifier.weight(1f)) } }
+                    else { sections.forEachIndexed { i, t -> tile(i, t, Modifier.fillMaxWidth()) } }
                 }
             }
         }
@@ -171,15 +171,6 @@ fun HomeTab(onOpen: (Item) -> Unit, onPlay: (List<PlayReq>, Int) -> Unit, onTab:
                         Glyph("plus", Color.White, 22.dp)
                     }
                     Text(tr("حسابات", "ADD"), color = Color.Gray, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        item {
-            SectionTitle(tr("متابعة المشاهدة", "Continue watching"))
-            if (resume.isEmpty()) Text(tr("ابدأ المشاهدة واللي بتكمّله هيظهر هنا", "Start watching and what you're continuing will show up here"), color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp))
-            else LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(resume.toList(), key = { it.req.key }) { r ->
-                    PosterCard(Item("resume", r.req.key, r.req.title, r.req.icon), "home-cont", progress = if (r.dur > 0) (r.pos.toFloat() / r.dur).coerceIn(0f, 1f) else 0f) { onPlay(listOf(r.req.copy(startMs = r.pos)), 0) }
                 }
             }
         }
@@ -277,22 +268,6 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                     if (phoneUi && portraitUi) Glyph("menu", Color.White, 18.dp,
                         modifier = Modifier.tvClick("cat-top-$kind", "cats", shape = RoundedCornerShape(10.dp)) { showCats = !showCats }
                             .background(Brush.verticalGradient(listOf(Color(0xFFC9A480), Color(0xFFBF9366))), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp))
-                    androidx.compose.foundation.text.BasicTextField(
-                        catQ, { catQ = it }, singleLine = true,
-                        textStyle = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 13.sp),
-                        cursorBrush = androidx.compose.ui.graphics.SolidColor(Gold),
-                        modifier = Modifier.width(if (phoneUi) 110.dp else 150.dp).background(Chip, RoundedCornerShape(10.dp)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 9.dp),
-                        decorationBox = { inner -> Box { if (catQ.isEmpty()) Text("🔍 " + tr("بحث في الأقسام", "Search categories"), color = Color.Gray, fontSize = 12.sp); inner() } }
-                    )
-                    Glyph("settings", Color.White, 15.dp, modifier = Modifier.tvClick("cat-top-$kind", "arrangebtn", shape = RoundedCornerShape(10.dp)) {
-                        App.arrange = ArrangeReq("cats:$kind", tr("ترتيب التصنيفات", "Reorder categories"), defaultCats.map { it.id to it.name })
-                    }.background(Chip).padding(horizontal = 10.dp, vertical = 8.dp))
-                    if (!App.hiding && !isSpecial) {
-                        val hck = "cat:$kind:$selected"
-                        val hlk = App.isLocked(hck)
-                        Glyph(if (hlk) "unlock" else "lock", Color.White, 15.dp, modifier = Modifier.tvClick("cat-top-$kind", "lockbtn", shape = RoundedCornerShape(10.dp)) { App.tryToggleLock(hck) }
-                            .background(Chip, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 7.dp))
-                    }
                 }
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                     Text(selName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

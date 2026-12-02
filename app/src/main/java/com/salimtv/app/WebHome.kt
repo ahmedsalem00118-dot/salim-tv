@@ -205,6 +205,16 @@ fun WebHeader(onSearch: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         WebLogo()
         Spacer(Modifier.weight(1f))
+        run {
+            val updScope = rememberCoroutineScope()
+            val waiting = UpdateMgr.phase == UpdateMgr.Phase.AVAILABLE && UpdateMgr.info != null
+            Row(Modifier.tvClick("home-top", "update", shape = RoundedCornerShape(50)) { UpdateMgr.check(updScope) }
+                .background(ChipBg, RoundedCornerShape(50)).border(1.dp, if (waiting) Color(0xFFBF9366) else Outline, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("تحديث", "Update"), color = if (waiting) Color(0xFFE6C3A0) else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                if (waiting) Text(tr("جديد", "NEW"), color = Color(0xFFBF9366), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            }
+        }
         wx?.let { (t, c) ->
             Pill { Text(Weather.icon(c), fontSize = 14.sp); Column { Text("$t°", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold); Text(tr("الرياض", "Riyadh"), color = Color.Gray, fontSize = 9.sp) } }
         }
