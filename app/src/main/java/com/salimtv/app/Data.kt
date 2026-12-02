@@ -92,17 +92,44 @@ class Api(val server: String, val user: String, val pass: String) {
         return (0 until a.length()).map { a.getJSONObject(it) }.map { Category(it.s("category_id"), it.s("category_name")) }
     }
 
+    /** 2.28.1: streamed with JsonReader. The old version read the whole 10-30 MB response into one String
+     *  and built a JSONArray of 16k+ objects, which can run a phone out of memory on a big library. */
     fun items(kind: String, cat: String?): List<Item> {
         val action = when (kind) { "live" -> "get_live_streams"; "vod" -> "get_vod_streams"; else -> "get_series" }
         val extra = if (!cat.isNullOrEmpty()) "&category_id=${enc(cat)}" else ""
-        val a = arr(get("&action=$action$extra"))
-        val out = ArrayList<Item>(a.length())
-        for (i in 0 until a.length()) {
-            val o = a.getJSONObject(i)
-            when (kind) {
-                "live" -> out.add(Item("live", o.s("stream_id"), o.s("name"), o.s("stream_icon").ifBlank { null }, "", o.s("epg_channel_id"), o.s("category_id")))
-                "vod" -> out.add(Item("vod", o.s("stream_id"), o.s("name"), o.s("stream_icon").ifBlank { null }, o.s("container_extension").ifBlank { "mp4" }, o.s("rating"), o.s("category_id")))
-                else -> out.add(Item("series", o.s("series_id"), o.s("name"), o.s("cover").ifBlank { null }, "", o.s("rating"), o.s("category_id")))
+        val url = "$server/player_api.php?username=${enc(user)}&password=${enc(pass)}&action=$action$extra"
+        val req = Request.Builder().url(url).header("User-Agent", UA).build()
+        val out = ArrayList<Item>()
+        http.newCall(req).execute().use { r ->
+            if (!r.isSuccessful) throw java.io.IOException("HTTP ${r.code}")
+            val body = r.body ?: return out
+            android.util.JsonReader(java.io.BufferedReader(body.charStream(), 64 * 1024)).use { jr ->
+                if (jr.peek() != android.util.JsonToken.BEGIN_ARRAY) return out
+                jr.beginArray()
+                while (jr.hasNext()) {
+                    if (jr.peek() != android.util.JsonToken.BEGIN_OBJECT) { jr.skipValue(); continue }
+                    val f = HashMap<String, String>(12)
+                    jr.beginObject()
+                    while (jr.hasNext()) {
+                        val k = jr.nextName()
+                        when (jr.peek()) {
+                            android.util.JsonToken.STRING, android.util.JsonToken.NUMBER -> {
+                                val v = jr.nextString()
+                                if (k == "stream_id" || k == "series_id" || k == "name" || k == "stream_icon" || k == "cover" || k == "epg_channel_id" ||
+                                    k == "container_extension" || k == "rating" || k == "category_id") f[k] = if (v == "null") "" else v
+                            }
+                            else -> jr.skipValue()
+                        }
+                    }
+                    jr.endObject()
+                    fun g(k: String) = f[k] ?: ""
+                    when (kind) {
+                        "live" -> out.add(Item("live", g("stream_id"), g("name"), g("stream_icon").ifBlank { null }, "", g("epg_channel_id"), g("category_id")))
+                        "vod" -> out.add(Item("vod", g("stream_id"), g("name"), g("stream_icon").ifBlank { null }, g("container_extension").ifBlank { "mp4" }, g("rating"), g("category_id")))
+                        else -> out.add(Item("series", g("series_id"), g("name"), g("cover").ifBlank { null }, "", g("rating"), g("category_id")))
+                    }
+                }
+                jr.endArray()
             }
         }
         return out

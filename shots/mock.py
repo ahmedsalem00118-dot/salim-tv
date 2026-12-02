@@ -144,7 +144,7 @@ class H(BaseHTTPRequestHandler):
                 rows = [{"num": i + 1, "name": n, "stream_type": "movie", "stream_id": s,
                          "stream_icon": "http://10.0.2.2:8080/img/vod/%s.png" % s,
                          "rating": r, "rating_5based": float(r) / 2, "added": "1700000000",
-                         "category_id": c, "container_extension": "mp4", "direct_source": ""}
+                         "category_id": c, "container_extension": "mp4", "direct_source": "", "pad": "x" * 900, "custom_sid": "", "tmdb": "123456"}
                         for i, (s, n, c, r) in enumerate(VOD) if not cid or c == cid]
                 return self._json(rows)
             if act == "get_series":
