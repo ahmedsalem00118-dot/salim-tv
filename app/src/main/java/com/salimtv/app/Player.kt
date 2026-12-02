@@ -536,11 +536,10 @@ fun GlassOrb(size: androidx.compose.ui.unit.Dp, key: String, onClick: () -> Unit
     Box(
         Modifier.size(size)
             .tvClick("player", key, shape = RoundedCornerShape(50), onClick = onClick)
-            .background(Brush.verticalGradient(listOf(Color(0x59FFFFFF), Color(0x26FFFFFF))), RoundedCornerShape(50))
-            .border(1.5.dp, Brush.verticalGradient(listOf(Color(0xCCFFFFFF), Color(0x33FFFFFF))), RoundedCornerShape(50)),
+            .background(Brush.verticalGradient(listOf(Color(0xD74E3C32), Color(0xD72B211C))), RoundedCornerShape(50))
+            .border(1.5.dp, Color(0xE6CDA783), RoundedCornerShape(50)),
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.fillMaxSize().padding(4.dp).background(Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x00FFFFFF))), RoundedCornerShape(50)))
         content()
     }
 }
@@ -623,7 +622,7 @@ object BarFocus { @Volatile var n = 0 }
 
 /** Cappuccino-tan drawn icons (emoji glyphs render in fixed orange/yellow and cannot be tinted). */
 @Composable
-fun PIcon(kind: String, size: androidx.compose.ui.unit.Dp, tint: Color = Color(0xFFE2B98A)) {
+fun PIcon(kind: String, size: androidx.compose.ui.unit.Dp, tint: Color = Color(0xFFFFF3E6)) {
     androidx.compose.foundation.Canvas(Modifier.size(size)) {
         val w = this.size.width; val h = this.size.height
         fun tri(x0: Float, x1: Float, flip: Boolean) {
