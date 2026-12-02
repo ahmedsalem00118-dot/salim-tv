@@ -204,14 +204,7 @@ fun WebHeader(onSearch: () -> Unit) {
     val now by produceState(System.currentTimeMillis()) { while (true) { value = System.currentTimeMillis(); delay(15_000) } }
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         WebLogo()
-        Spacer(Modifier.weight(1f))
         run {
-            val rctx = LocalContext.current
-            Row(Modifier.tvClick("home-top", "refresh-content", shape = RoundedCornerShape(50)) { refreshContent(rctx) }
-                .background(ChipBg, RoundedCornerShape(50)).border(1.dp, Outline, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(tr("تحديث المحتوى", "Refresh content"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            }
             val updScope = rememberCoroutineScope()
             val waiting = UpdateMgr.phase == UpdateMgr.Phase.AVAILABLE && UpdateMgr.info != null
             Row(Modifier.tvClick("home-top", "update", shape = RoundedCornerShape(50)) { UpdateMgr.check(updScope) }
@@ -219,6 +212,15 @@ fun WebHeader(onSearch: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(tr("تحديث", "Update"), color = if (waiting) Color(0xFFE6C3A0) else Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 if (waiting) Text(tr("جديد", "NEW"), color = Color(0xFFBF9366), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        run {
+            val rctx = LocalContext.current
+            Row(Modifier.tvClick("home-top", "refresh-content", shape = RoundedCornerShape(50)) { refreshContent(rctx) }
+                .background(ChipBg, RoundedCornerShape(50)).border(1.dp, Outline, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("تحديث المحتوى", "Refresh content"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
         wx?.let { (t, c) ->
