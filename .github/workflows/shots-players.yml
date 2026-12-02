@@ -1,7 +1,7 @@
 name: shots-players
 on:
   push:
-    branches: [fix-prevnext]
+    branches: [v231]
 jobs:
   shots:
     runs-on: ubuntu-latest

@@ -62,35 +62,28 @@ play_shots() {
   adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot "$1-controls"
   adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1.5; shot "$1-bar"
 }
-# MOVIE
+# MOVIE: D-pad focus test of the seek bar
 tap_text "أفلام" && sleep 10
 adb shell input tap 110 300; sleep 7
-shot m-detail
 tap_text "تشغيل" || { adb shell input keyevent KEYCODE_DPAD_DOWN; adb shell input keyevent KEYCODE_DPAD_CENTER; }
-play_shots movie
-relaunch
-# LIVE
-tap_text "مباشر" && sleep 10
-shot l-list
-adb shell input tap 110 300; sleep 7
-shot l-after-tap
-play_shots live
-relaunch
-# SERIES
-tap_text "مسلسلات" && sleep 10
-shot s-list
-adb shell input tap 110 300; sleep 7
-shot s-detail
-tap_text "حلقة 2" || adb shell input tap 960 700
-sleep 8
-shot s-after-ep
-play_shots series
-# CONTINUE WATCHING -> series (must still have prev/next)
+sleep 25
+adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot k1-controls
+adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1.5; shot k2-bottom-row
+adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot k3-up-from-bottom-row
+adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 0.5; adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 0.5; adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1.5; shot k4-right-x3
+adb shell input keyevent KEYCODE_DPAD_LEFT; sleep 1.5; shot k5-left-x1
+adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot k6-up-to-pause
+adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1.5; shot k7-down-from-pause
+adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot k8-up-again
+# SERIES: same check
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
 relaunch
 tap_text "مسلسلات" && sleep 10
-shot sc-list
-adb shell input tap 1430 345; sleep 6; shot sc-resume-dialog; tap_text "تابع المشاهدة" || adb shell input keyevent KEYCODE_DPAD_CENTER; sleep 10
-shot sc-after-tap
-play_shots cont
-adb shell dumpsys window | grep -i mCurrentFocus | head -2
+shot s-list
+adb shell input tap 110 300; sleep 7
+tap_text "حلقة 2" || adb shell input tap 960 700
+sleep 20
+adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5
+adb shell input keyevent KEYCODE_DPAD_DOWN; sleep 1.5
+adb shell input keyevent KEYCODE_DPAD_UP; sleep 1.5; shot k9-series-up-from-bottom
+adb shell input keyevent KEYCODE_DPAD_RIGHT; sleep 1.5; shot k10-series-right

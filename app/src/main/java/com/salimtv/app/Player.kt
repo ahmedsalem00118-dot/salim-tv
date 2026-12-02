@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
@@ -264,6 +265,8 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
     val unlockFr = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(lockHint) { if (locked && lockHint > 0) { delay(120); runCatching { unlockFr.requestFocus() } } }
     val barFirstFr = remember { androidx.compose.ui.focus.FocusRequester() }
+    val seekFr = remember { androidx.compose.ui.focus.FocusRequester() }
+    var seekFoc by remember { mutableStateOf(false) }
     val resumeFr = remember { androidx.compose.ui.focus.FocusRequester() }
     LaunchedEffect(controls, resumeAsk) {
         delay(if (resumeAsk) 150 else 80)
@@ -453,7 +456,22 @@ fun PlayerScreen(queue: List<PlayReq>, start: Int, embedded: Boolean = false, on
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(fmtTime(pos), color = Color.White, fontSize = (12 * sc).sp)
                             Box(
-                                Modifier.weight(1f).height((32 * sc).dp).pointerInput(dur) {
+                                Modifier.weight(1f).height((32 * sc).dp)
+                                // 2.31: the seek bar is a remote (D-pad) focus stop: Up from the buttons lands here, Left/Right seek 10s, Up goes on to the pause button
+                                .focusRequester(seekFr)
+                                .onFocusChanged { seekFoc = it.isFocused }
+                                .onPreviewKeyEvent { e ->
+                                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                    when (e.key) {
+                                        Key.DirectionLeft -> { seekBy(-10000); touch++; true }
+                                        Key.DirectionRight -> { seekBy(10000); touch++; true }
+                                        Key.DirectionUp -> { runCatching { playFocus.requestFocus() }; true }
+                                        else -> false
+                                    }
+                                }
+                                .then(if (seekFoc) Modifier.border(2.dp, Color(0xFFE2B98A), RoundedCornerShape(10.dp)) else Modifier)
+                                .focusable()
+                                .pointerInput(dur) {
                                     detectTapGestures { o ->
                                         if (dur > 0) { player.seekTo((o.x / size.width * dur).toLong().coerceIn(0L, dur)); touch++ }
                                     }
