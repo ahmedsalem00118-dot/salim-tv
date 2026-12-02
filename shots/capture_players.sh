@@ -49,7 +49,7 @@ for attempt in 1 2 3 4; do
   field "كلمة المرور" "demo"
   tap_text "دخول" && sleep 20
   echo "LOGIN_ATTEMPT $attempt"
-  if dumpui && grep -q 'المستشار الذكي' /tmp/uix.xml; then echo "LOGIN_OK"; break; fi
+  if dumpui && ! grep -q 'text="دخول"' /tmp/uix.xml; then echo "LOGIN_OK"; break; fi
   adb shell am force-stop com.salimtv.app; sleep 1; adb shell am start -n com.salimtv.app/.MainActivity; sleep 15
 done
 # switch the emulator to a TV-like size (1920x1080, 720dp wide => not a phone)
@@ -81,9 +81,8 @@ tap_text "مسلسلات" && sleep 10
 shot s-list
 adb shell input tap 110 300; sleep 7
 shot s-detail
-tap_text "الحلقة" || adb shell input tap 960 700
-sleep 5
+tap_text "حلقة 2" || adb shell input tap 960 700
+sleep 8
 shot s-after-ep
-tap_text "تشغيل" || true
 play_shots series
 adb shell dumpsys window | grep -i mCurrentFocus | head -2
