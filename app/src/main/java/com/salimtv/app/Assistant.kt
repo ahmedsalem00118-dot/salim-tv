@@ -26,6 +26,7 @@ import kotlinx.coroutines.*
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaType
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
@@ -56,7 +57,7 @@ object AssistMgr {
         scope.launch(Dispatchers.IO) {
             try {
                 val body = JSONObject().put("text", q).put("lang", "ar").toString()
-                    .toRequestBody(okhttp3.MediaType.parse("application/json; charset=utf-8"))
+                    .toRequestBody("application/json; charset=utf-8".toMediaType())
                 val req = Request.Builder().url(url()).header("User-Agent", "salimtv-app").post(body).build()
                 val o = http.newCall(req).execute().use { r ->
                     if (!r.isSuccessful) throw java.io.IOException("http " + r.code)
