@@ -1,7 +1,7 @@
 name: shots-search
 on:
   push:
-    branches: [search-debug]
+    branches: [hotfix-2281]
 jobs:
   shots:
     runs-on: ubuntu-latest
