@@ -110,6 +110,7 @@ fun SalimApp() {
             Surface(
                 Modifier
                     .fillMaxSize()
+                    .onPreviewKeyEvent { e -> MoveMode.onKey(e) }
                     // Escape and Backspace act as Back (text fields consume Backspace first)
                     .onKeyEvent { e ->
                         if (e.type == KeyEventType.KeyDown && (e.key == Key.Escape || e.key == Key.Backspace)) {
@@ -126,6 +127,7 @@ fun SalimApp() {
                             App.arrange?.let { ArrangeOverlay(it) }
                             if (App.showAccounts) AccountsOverlay()
                             UpdateOverlay()
+                            MoveHint()
                             if (App.lockScreen) LockedCategoriesOverlay()
                             App.pinFlow?.let { PinOverlay(it) }
                         }

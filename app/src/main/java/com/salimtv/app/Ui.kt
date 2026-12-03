@@ -149,18 +149,21 @@ fun Poster(url: String?, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress: Float = 0f, width: Int = 130, extFr: FocusRequester? = null, onClick: () -> Unit) {
+fun PosterCard(item: Item, screen: String, autoFocus: Boolean = false, progress: Float = 0f, width: Int = 130, extFr: FocusRequester? = null, onLong: (() -> Unit)? = null, moving: Boolean = false, onClick: () -> Unit) {
     val pctx = androidx.compose.ui.platform.LocalContext.current
-    if (width >= 400 && isPhone(pctx)) { PhonePosterCard(item, screen, autoFocus, progress, extFr, uiScale(pctx), onClick); return }
+    if (width >= 400 && isPhone(pctx)) { PhonePosterCard(item, screen, autoFocus, progress, extFr, uiScale(pctx), onLong, moving, onClick); return }
     val shape = RoundedCornerShape(12.dp)
     val isLive = item.kind == "live" || item.kind == "radio"
     val rating = item.extra.toDoubleOrNull()?.takeIf { it > 0 && (item.kind == "vod" || item.kind == "series") }
     Column(
         (if (width >= 400) Modifier.fillMaxWidth() else Modifier.width(width.dp))
+            .longPressOk(onLong)
             .tvClick(screen, item.kind + item.id, autoFocus, shape, extFr = extFr, onClick = onClick)
             .background(CardBg)
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(if (isLive) 1.1f else 0.72f).background(ChipBg)) {
+            if (moving) Text("▲▼", color = Color(0xFF1A1200), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).background(Color(0xFFFFE2BD), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp))
             if (!item.icon.isNullOrBlank()) {
                 AsyncImage(model = item.icon, contentDescription = null, contentScale = if (isLive) ContentScale.Fit else ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().padding(if (isLive) 14.dp else 0.dp))
@@ -426,13 +429,15 @@ fun uiScale(ctx: android.content.Context): Float {
 }
 
 @Composable
-private fun PhonePosterCard(item: Item, screen: String, autoFocus: Boolean, progress: Float, extFr: FocusRequester?, sc: Float, onClick: () -> Unit) {
+private fun PhonePosterCard(item: Item, screen: String, autoFocus: Boolean, progress: Float, extFr: FocusRequester?, sc: Float, onLong: (() -> Unit)?, moving: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     val isLive = item.kind == "live" || item.kind == "radio"
     val rating = item.extra.toDoubleOrNull()?.takeIf { it > 0 && (item.kind == "vod" || item.kind == "series") }
     var foc by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().tvClick(screen, item.kind + item.id, autoFocus, shape, extFr = extFr, onFocusChange = { foc = it }, onClick = onClick)) {
+    Column(Modifier.fillMaxWidth().longPressOk(onLong).tvClick(screen, item.kind + item.id, autoFocus, shape, extFr = extFr, onFocusChange = { foc = it }, onClick = onClick)) {
         Box(Modifier.fillMaxWidth().aspectRatio(if (isLive) 1.1f else 0.68f).clip(shape).background(if (isLive) CardBg else ChipBg)) {
+            if (moving) Text("▲▼", color = Color(0xFF1A1200), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).background(Color(0xFFFFE2BD), RoundedCornerShape(8.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
             if (!item.icon.isNullOrBlank()) {
                 AsyncImage(model = item.icon, contentDescription = null, contentScale = if (isLive) ContentScale.Fit else ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().padding(if (isLive) 10.dp else 0.dp))

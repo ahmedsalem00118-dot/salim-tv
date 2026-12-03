@@ -295,12 +295,22 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                     }
                     Spacer(Modifier.height(6.dp))
                     val shownCats = visible.filter { catQ.isBlank() || it.name.contains(catQ, true) }
-                    LazyColumn(Modifier.weight(1f), state = ScrollMem.list("side-$kind")) {
+                    val sideState = ScrollMem.list("side-$kind")
+                    LaunchedEffect(MoveMode.tick) {
+                        if (MoveMode.active && MoveMode.key == "cats:$kind") {
+                            val idx = shownCats.indexOfFirst { it.id == MoveMode.itemId } + (if (kind != "live") 2 else 1)
+                            val vis = sideState.layoutInfo.visibleItemsInfo
+                            if (idx >= 1 && (vis.isEmpty() || idx < vis.first().index || idx > vis.last().index)) sideState.animateScrollToItem(idx)
+                        }
+                    }
+                    LazyColumn(Modifier.weight(1f), state = sideState) {
                         item { SideRow("☆ " + tr("المفضلة", "Favorites"), favList.size.toString(), selected == "__fav", "cat-$kind", "__fav", extFr = if (selected == "__fav") selRowFr else null) { catSel[kind] = "__fav"; gridFocusReq++ } }
                         if (kind != "live") item { SideRow("▶ " + tr("متابعة المشاهدة", "Continue watching"), contList.size.toString(), selected == "__cont", "cat-$kind", "__cont", extFr = if (selected == "__cont") selRowFr else null) { catSel[kind] = "__cont"; gridFocusReq++ } }
                         items(shownCats, key = { it.id }) { c ->
                             val lk = App.isLocked("cat:$kind:${c.id}")
-                            SideRow((if (lk) "🔒 " else "") + c.name, counts[c.id]?.toString() ?: "", c.id == selected, "cat-$kind", c.id, extFr = if (c.id == selected) selRowFr else null) { catSel[kind] = c.id; gridFocusReq++ }
+                            SideRow((if (lk) "🔒 " else "") + c.name, counts[c.id]?.toString() ?: "", c.id == selected, "cat-$kind", c.id, extFr = if (c.id == selected) selRowFr else null,
+                                onLong = { MoveMode.start("cats:$kind", visible.map { it.id }, c.id, defaultCats.map { it.id }) },
+                                moving = MoveMode.isMoving("cats:$kind", c.id)) { catSel[kind] = c.id; gridFocusReq++ }
                         }
                     }
                 }
@@ -336,8 +346,10 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
                     }
                     Loaded(kind + selected + api.user, { api.items(kind, selected) }) { list ->
                         val sorted = remember(list) { arabicFirst(list) { it.name } }
+                        val itemKey = "ord:${api.user}@${api.server}:$kind:$selected"
+                        val ordered = App.applyOrder(itemKey, sorted) { it.id }
                         if (sorted.isEmpty()) Center { Text(tr("فارغ", "Empty"), color = Color.White) }
-                        else PosterGrid(sorted, kind, kind + "-" + selected, focusFirstSignal = gridFocusReq, onEdgeEscape = escapeToSidebar, onOpen = onOpen)
+                        else PosterGrid(ordered, kind, kind + "-" + selected, focusFirstSignal = gridFocusReq, onEdgeEscape = escapeToSidebar, orderKey = itemKey, defaultIds = sorted.map { it.id }, onOpen = onOpen)
                     }
                 }
             }
@@ -346,24 +358,27 @@ fun CatalogTab(kind: String, catSel: MutableMap<String, String>, onOpen: (Item) 
 }
 
 @Composable
-fun SideRow(label: String, count: String, selected: Boolean, screen: String, key: String, extFr: androidx.compose.ui.focus.FocusRequester? = null, onClick: () -> Unit) {
+fun SideRow(label: String, count: String, selected: Boolean, screen: String, key: String, extFr: androidx.compose.ui.focus.FocusRequester? = null, onLong: (() -> Unit)? = null, moving: Boolean = false, onClick: () -> Unit) {
     var foc by remember { mutableStateOf(false) }
     val ph = isPhone(androidx.compose.ui.platform.LocalContext.current)
     val sc = uiScale(androidx.compose.ui.platform.LocalContext.current)
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = if (ph) 2.dp else 1.dp).clip(RoundedCornerShape(10.dp))
+            .longPressOk(onLong)
             .tvClick(screen, key, shape = RoundedCornerShape(10.dp), onFocusChange = { foc = it }, extFr = extFr, onClick = onClick)
+            .then(if (moving) Modifier.background(Color(0xFFBF9366), RoundedCornerShape(10.dp)) else Modifier)
             .background(if (ph) Brush.verticalGradient(if (selected) listOf(Color(0xFFC9A480), Color(0xFFBF9366)) else listOf(Color(0xFF3E3029), Color(0xFF312620))) else (if (selected) Brush.verticalGradient(listOf(Color(0x66C1976D), Color(0x33C1976D))) else glassFill()))
             .padding(horizontal = if (ph) 8.dp else 12.dp, vertical = if (ph) 7.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        if (moving) Text("▲▼", color = Color(0xFF1A1200), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
         MarqueeText(label, foc || ph, color = Color.White, fontSize = if (ph) (11 * sc).sp else 15.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f))
         if (count.isNotEmpty()) Text(count, color = Color(0xFFD8CFC6), fontSize = if (ph) (8.5f * sc).sp else 11.sp, fontFamily = Mono, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
 @Composable
-fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, focusFirstSignal: Int = 0, onEdgeEscape: (() -> Unit)? = null, onNearEnd: (() -> Unit)? = null, onOpen: (Item) -> Unit) {
+fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, focusFirstSignal: Int = 0, onEdgeEscape: (() -> Unit)? = null, onNearEnd: (() -> Unit)? = null, orderKey: String? = null, defaultIds: List<String> = emptyList(), onOpen: (Item) -> Unit) {
     val firstFr = remember { FocusRequester() }
     var handledSignal by remember(stateKey) { mutableStateOf(0) }
     LaunchedEffect(focusFirstSignal, list) {
@@ -387,6 +402,15 @@ fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, focusFir
                 .collect { last -> if (last >= uniq.size - 15) onNearEnd() }
         }
     }
+    if (orderKey != null) {
+        LaunchedEffect(MoveMode.tick) {
+            if (MoveMode.active && MoveMode.key == orderKey) {
+                val idx = uniq.indexOfFirst { it.id == MoveMode.itemId }
+                val vis = pgState.layoutInfo.visibleItemsInfo
+                if (idx >= 0 && (vis.isEmpty() || idx < vis.first().index || idx > vis.last().index)) pgState.animateScrollToItem(idx)
+            }
+        }
+    }
     LazyVerticalGrid(
         state = pgState,
         columns = if (gph) GridCells.Fixed(if (gland) 5 else 3) else GridCells.Adaptive(if (kind == "live") 110.dp else 120.dp),
@@ -407,7 +431,14 @@ fun PosterGrid(list: List<Item>, kind: String, stateKey: String = kind, focusFir
             }
         )
     ) {
-        gridItems(uniq, key = { it.id }) { it -> PosterCard(it, "grid-$kind", width = 400, extFr = if (uniq.firstOrNull()?.id == it.id) firstFr else null) { if (kind == "vod") App.navList = uniq; onOpen(it) } }
+        gridItems(uniq, key = { it.id }) { it ->
+            val lng: (() -> Unit)? = if (orderKey == null) null else ({
+                val vis = pgState.layoutInfo.visibleItemsInfo
+                val c = if (vis.isEmpty()) 1 else vis.count { v -> v.offset.y == vis.first().offset.y }
+                MoveMode.start(orderKey, uniq.map { x -> x.id }, it.id, defaultIds, c)
+            })
+            PosterCard(it, "grid-$kind", width = 400, extFr = if (uniq.firstOrNull()?.id == it.id) firstFr else null, onLong = lng, moving = orderKey != null && MoveMode.isMoving(orderKey, it.id)) { if (kind == "vod") App.navList = uniq; onOpen(it) }
+        }
     }
 }
 
@@ -520,6 +551,9 @@ fun SettingsTab() {
         Btn(tr("↕ ترتيب الأقسام", "↕ Reorder sections"), "settings", "arrange-tabs") {
             val others = Tab.values().filter { it != Tab.Home }
             App.arrange = ArrangeReq("tabs", tr("ترتيب الأقسام", "Reorder sections"), others.map { it.name to tr(it.ar, it.en) })
+        }
+        Btn(tr("إعادة ترتيب القنوات والأفلام للافتراضي", "Reset channel/movie order to default"), "settings", "reset-item-order") {
+            App.order.keys.filter { it.startsWith("ord:") }.forEach { App.order.remove(it) }; App.store.saveOrder(App.order)
         }
         Text(tr("إخفاء المحتوى بالرقم السري", "Hide content with a PIN"), color = Color.White, fontSize = 18.sp)
         if (!App.pinSet) {
