@@ -227,7 +227,7 @@ fun ForceUpdateScreen() {
     BackHandler(true) { }
     LaunchedEffect(Unit) { UpdateMgr.check(scope) }
     val ph = UpdateMgr.phase
-    LaunchedEffect(ph) { if (ph == UpdateMgr.Phase.NONE) LicenseMgr.forceUpdate = false }
+    LaunchedEffect(ph) { if (ph == UpdateMgr.Phase.NONE) { LicenseMgr.forceUpdate = false; UpdateMgr.phase = UpdateMgr.Phase.IDLE } }  // 2.34: nothing newer, lift silently, no up-to-date popup
     Column(
         Modifier.fillMaxSize().background(glassBackdrop()).padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
