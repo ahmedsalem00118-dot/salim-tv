@@ -291,12 +291,12 @@ fun RadioMiniCard(onPlay: (Item) -> Unit, onOpenRadio: () -> Unit, modifier: Mod
             Text(if (App.lang.value == "ar") st.ar else st.en, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(tr("اضغط لعرض كل الإذاعات", "Tap to see all stations"), color = Color.Gray, fontSize = 10.sp)
         }
-        Box(Modifier.tvClick("home-radio", "prev", shape = RoundedCornerShape(50)) { idx = (idx - 1 + list.size) % list.size }.padding(8.dp)) { Glyph("prev", Color.White, 18.dp) }
+        Box(Modifier.tvClick("home-radio", "prev", shape = RoundedCornerShape(50)) { idx = (idx - 1 + list.size) % list.size }.padding(8.dp)) { Glyph("next", Color.White, 18.dp) }  // 2.34: arrows point outward
         Box(Modifier.size(44.dp).tvClick("home-radio", "play", shape = RoundedCornerShape(50)) { onPlay(st.toItem()) }
             .background(Brush.horizontalGradient(listOf(Color(0xFFC9A480), Color(0xFFBF9366))), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
             Glyph("play", Color.White, 18.dp)
         }
-        Box(Modifier.tvClick("home-radio", "next", shape = RoundedCornerShape(50)) { idx = (idx + 1) % list.size }.padding(8.dp)) { Glyph("next", Color.White, 18.dp) }
+        Box(Modifier.tvClick("home-radio", "next", shape = RoundedCornerShape(50)) { idx = (idx + 1) % list.size }.padding(8.dp)) { Glyph("prev", Color.White, 18.dp) }
     }
 }
 
