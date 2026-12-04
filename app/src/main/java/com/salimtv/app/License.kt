@@ -144,7 +144,7 @@ object LicenseMgr {
         if (!online && (now > validUntil || now < serverTime - DAY)) return false // stale cache or clock turned back
         if (online) prefs.edit().putString("payload", payload).putString("sig", sig).apply()
         expiresAt = exp
-        if (!forceDone) { forceUpdate = p.optBoolean("force_update", false); if (online) forceDone = true }
+        if (!forceDone) { if (p.optBoolean("force_update", false)) UpdateMgr.silentForceCheck { forceUpdate = true }; if (online) forceDone = true }  // 2.36: check silently, block only when a newer version really exists
         val state = p.getString("state")
         status = when {
             state == "active" && exp > now -> S.Active

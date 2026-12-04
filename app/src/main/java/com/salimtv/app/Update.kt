@@ -85,6 +85,18 @@ object UpdateMgr {
         }
     }
 
+    /** 2.36: server asked for a forced update. Ask the release channel silently; call onNewer only when a really newer version exists.
+     * No network or any error = do nothing (the app just opens). */
+    fun silentForceCheck(onNewer: () -> Unit) {
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching { parse(get(channelUrl())) }.onSuccess {
+                if (newer(it.version.split(".").map { p -> p.toInt() }, installed())) {
+                    withContext(Dispatchers.Main) { info = it; phase = Phase.AVAILABLE; onNewer() }
+                }
+            }
+        }
+    }
+
     /** Manual check from the tile. Always asks the channel live. */
     fun check(scope: CoroutineScope) {
         if (phase == Phase.CHECKING || phase == Phase.DOWNLOADING) return
@@ -225,7 +237,7 @@ fun ForceUpdateScreen() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     BackHandler(true) { }
-    LaunchedEffect(Unit) { UpdateMgr.check(scope) }
+    LaunchedEffect(Unit) { if (UpdateMgr.info == null) UpdateMgr.check(scope) }  // 2.36: the silent check already found the newer version
     val ph = UpdateMgr.phase
     LaunchedEffect(ph) { if (ph == UpdateMgr.Phase.NONE) { LicenseMgr.forceUpdate = false; UpdateMgr.phase = UpdateMgr.Phase.IDLE } }  // 2.34: nothing newer, lift silently, no up-to-date popup
     Column(
